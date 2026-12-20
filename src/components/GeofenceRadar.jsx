@@ -86,8 +86,13 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
     return { top: `${48 + clampedY}%`, left: `${48 + clampedX}%` };
   };
 
-  const mapTypeParam = mapTheme === 'satellite' ? 'k' : 'm';
-  const googleMapUrl = `https://maps.google.com/maps?q=${displayLat},${displayLng}&t=${mapTypeParam}&z=16&output=embed`;
+  const googleMapsKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+  const mapTypeParam = mapTheme === 'satellite' ? 'satellite' : 'roadmap';
+  const delta = 0.008;
+  const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${displayLng - delta}%2C${displayLat - delta}%2C${displayLng + delta}%2C${displayLat + delta}&layer=mapnik&marker=${displayLat}%2C${displayLng}`;
+  const googleEmbedUrl = googleMapsKey
+    ? `https://www.google.com/maps/embed/v1/view?key=${googleMapsKey}&center=${displayLat},${displayLng}&zoom=16&maptype=${mapTypeParam}`
+    : osmUrl;
 
   const coordLabel =
     activeHub === 'LIVE' && liveCoords
@@ -202,7 +207,7 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
             key={`${displayLat}-${displayLng}-${mapTheme}`}
             title="Live Geolocation Map"
             className={`radar-google-map-frame ${mapTheme} ${interactiveMode ? 'pointer-active' : ''}`}
-            src={googleMapUrl}
+            src={googleEmbedUrl}
             loading="lazy"
           />
           {mapTheme === 'dark' && <div className="radar-dark-vignette" />}
