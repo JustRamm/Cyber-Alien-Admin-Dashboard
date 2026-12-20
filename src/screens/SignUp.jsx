@@ -17,6 +17,7 @@ export const SignUp = () => {
   const [node, setNode] = useState('KOCHI HQ');
   const [skills, setSkills] = useState('Web Design, WordPress, Automation');
   const [avatar, setAvatar] = useState('');
+  const [avatarBlob, setAvatarBlob] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleAvatarFileChange = (e) => {
@@ -40,6 +41,9 @@ export const SignUp = () => {
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         setAvatar(canvas.toDataURL('image/jpeg', 0.85));
+        canvas.toBlob((blob) => {
+          if (blob) setAvatarBlob(blob);
+        }, 'image/jpeg', 0.85);
       };
       img.src = reader.result;
     };
@@ -65,7 +69,8 @@ export const SignUp = () => {
       node,
       hub: node === 'REMOTE KERALA' ? 'Remote Node' : 'Cyber Aliens HQ, Kochi',
       skills,
-      avatar: avatar.trim()
+      avatar: avatar.startsWith('data:') ? '' : avatar.trim(),
+      avatarBlob
     });
     setSubmitting(false);
 

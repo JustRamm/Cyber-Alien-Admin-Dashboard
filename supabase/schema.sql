@@ -316,3 +316,19 @@ CREATE POLICY "Notifications updatable by authenticated" ON public.notifications
   FOR UPDATE TO authenticated USING (user_id IS NULL OR user_id = auth.uid());
 CREATE POLICY "Notifications deletable by authenticated" ON public.notifications
   FOR DELETE TO authenticated USING (user_id IS NULL OR user_id = auth.uid());
+
+-- ============================================================================
+-- STORAGE BUCKET & POLICIES FOR PROFILE AVATARS
+-- ============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('avatars', 'avatars', true, 2097152, ARRAY['image/png', 'image/jpeg', 'image/webp'])
+ON CONFLICT (id) DO NOTHING;
+
+CREATE POLICY "Avatar images are publicly accessible" ON storage.objects
+  FOR SELECT USING (bucket_id = 'avatars');
+
+CREATE POLICY "Authenticated users can upload avatars" ON storage.objects
+  FOR INSERT TO authenticated WITH CHECK (bucket_id = 'avatars');
+
+CREATE POLICY "Users can update their own avatars" ON storage.objects
+  FOR UPDATE TO authenticated USING (bucket_id = 'avatars');

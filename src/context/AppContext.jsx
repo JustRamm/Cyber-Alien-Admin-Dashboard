@@ -304,7 +304,21 @@ export const AppProvider = ({ children }) => {
     return { data, error: null };
   };
 
-  const signUpWithProfile = async ({ fullName, email, password, roleTitle, accountRole = 'DEVELOPER', roleCategory, node, hub, skills, avatar }) => {
+  const uploadAvatarBlob = async (blob, userId) => {
+    if (!blob || !userId) return null;
+    const filePath = `${userId}/avatar-${Date.now()}.jpg`;
+    const { error: uploadErr } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, blob, { contentType: 'image/jpeg', upsert: true });
+    if (uploadErr) {
+      console.error('Avatar upload error:', uploadErr.message);
+      return null;
+    }
+    const { data: pub } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    return pub?.publicUrl || null;
+  };
+
+  const signUpWithProfile = async ({ fullName, email, password, roleTitle, accountRole = 'DEVELOPER', roleCategory, node, hub, skills, avatar, avatarBlob }) => {
     const skillArray = Array.isArray(skills)
       ? skills
       : (skills || 'Web Design, Automation').split(',').map(s => s.trim()).filter(Boolean);
@@ -343,6 +357,12 @@ export const AppProvider = ({ children }) => {
     }
 
     if (activeSession && activeUser) {
+      if (avatarBlob) {
+        const publicUrl = await uploadAvatarBlob(avatarBlob, activeUser.id);
+        if (publicUrl) {
+          await supabase.from('profiles').update({ avatar: publicUrl }).eq('id', activeUser.id);
+        }
+      }
       await loadWorkspaceData(activeUser.id);
       showToast(`Account & profile created for ${fullName}!`, 'success');
       return { data: { ...data, session: activeSession, user: activeUser }, error: null };
