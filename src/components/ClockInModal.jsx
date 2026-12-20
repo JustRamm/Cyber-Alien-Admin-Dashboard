@@ -28,8 +28,9 @@ export const ClockInModal = () => {
   const [accuracyLabel, setAccuracyLabel] = useState('Acquiring...');
   const [gpsCoords, setGpsCoords] = useState(null);
 
-  useEffect(() => {
-    if (!clockInModalOpen || !navigator.geolocation) return;
+  const refreshGps = () => {
+    if (!navigator.geolocation) return;
+    setAccuracyLabel('Acquiring...');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const lat = pos.coords.latitude;
@@ -46,6 +47,11 @@ export const ClockInModal = () => {
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
+  };
+
+  useEffect(() => {
+    if (!clockInModalOpen) return;
+    refreshGps();
   }, [clockInModalOpen, studioStats.hubLat, studioStats.hubLng]);
 
   if (!clockInModalOpen) return null;
@@ -146,12 +152,9 @@ export const ClockInModal = () => {
           <button
             type="button"
             className="modal-secondary-action-btn"
-            onClick={() => {
-              // Simulate walking outside geofence for testing
-              setSimulatedDistance(simulatedDistance === 28 ? 190 : 28);
-            }}
+            onClick={refreshGps}
           >
-            Simulate Distance ({simulatedDistance === 28 ? 'Toggle Outside Bounds' : 'Toggle Inside 28m'})
+            Refresh Live GPS Location
           </button>
         </div>
       </div>
