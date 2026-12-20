@@ -58,6 +58,8 @@ function mapProfileRow(row) {
     onTimeRate: row.on_time_rate || '100%',
     verified: row.verified ?? true,
     skills: row.skills || [],
+    lastLat: row.last_lat ?? null,
+    lastLng: row.last_lng ?? null,
     kpis: row.kpis || DEFAULT_USER_PLACEHOLDER.kpis
   };
 }
@@ -75,7 +77,8 @@ function mapProjectRow(row) {
     status: row.status,
     health: row.health,
     budgetUSD: row.budget_display || '₹2.5L',
-    description: row.description || ''
+    description: row.description || '',
+    createdAt: row.created_at
   };
 }
 
@@ -106,7 +109,8 @@ function mapInquiryRow(row) {
     urgency: row.urgency,
     status: row.status,
     assignedPartner: row.assigned_partner_name || 'Unassigned',
-    receivedAt: row.created_at ? new Date(row.created_at).toLocaleDateString() : 'Recently'
+    receivedAt: row.created_at ? new Date(row.created_at).toLocaleDateString() : 'Recently',
+    createdAt: row.created_at
   };
 }
 
@@ -126,6 +130,17 @@ function mapWorkLogRow(row) {
   };
 }
 
+function parseLakhsOrNumber(str) {
+  if (!str) return 0;
+  const num = parseFloat(String(str).replace(/[^0-9.]/g, ''));
+  if (Number.isNaN(num)) return 0;
+  return String(str).toUpperCase().includes('L') ? num : num / 100000;
+}
+
+function formatLakhs(val) {
+  return `₹${val.toFixed(1)}L`;
+}
+
 export const AppProvider = ({ children }) => {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -139,11 +154,7 @@ export const AppProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [projectChats, setProjectChats] = useState({});
   const [dailyWorkLogs, setDailyWorkLogs] = useState([]);
-  const [leaveBalances] = useState({
-    annualLeave: { total: 20, used: 0, remaining: 20 },
-    sickLeave: { total: 10, used: 0, remaining: 10 },
-    sabbatical: { total: 5, used: 0, remaining: 5 }
-  });
+  const [latencyMs, setLatencyMs] = useState(0);
 
   // Modals & UI state
   const [isClockedIn, setIsClockedIn] = useState(false);
@@ -164,6 +175,7 @@ export const AppProvider = ({ children }) => {
   const loadWorkspaceData = useCallback(async (userId) => {
     if (!userId) return;
     try {
+      const t0 = performance.now();
       const [
         profilesRes,
         projectsRes,
@@ -183,6 +195,7 @@ export const AppProvider = ({ children }) => {
         supabase.from('project_messages').select('*').order('created_at', { ascending: true }),
         supabase.from('notifications').select('*').order('created_at', { ascending: false })
       ]);
+      setLatencyMs(Math.max(1, Math.round(performance.now() - t0)));
 
       if (profilesRes.data) {
         const mappedProfiles = profilesRes.data.map(mapProfileRow);
@@ -387,6 +400,19 @@ export const AppProvider = ({ children }) => {
     showToast('Signed out of Cyber Aliens Portal.', 'info');
   };
 
+  const createNotification = useCallback(async ({ category, title, description, severity = 'NORMAL', icon = 'notifications', actionRoute = '/admin/mission-control', userId = null }) => {
+    await supabase.from('notifications').insert({
+      user_id: userId,
+      category,
+      title,
+      description,
+      unread: true,
+      severity,
+      icon,
+      action_route: actionRoute
+    });
+  }, []);
+
   // Partner Admin: Provision new team/partner account without overwriting current session
   const addEmployee = async (newEmpData) => {
     const email = (newEmpData.email || '').trim();
@@ -427,6 +453,14 @@ export const AppProvider = ({ children }) => {
       return null;
     }
 
+    await createNotification({
+      category: 'PERSONNEL',
+      title: `New Account Provisioned: ${newEmpData.name}`,
+      description: `${currentUser.name} added ${newEmpData.name} (${accountRole}) to Cyber Aliens.`,
+      severity: 'NORMAL',
+      icon: 'person_add',
+      actionRoute: '/admin/personnel'
+    });
     await loadWorkspaceData(currentUser.id);
     showToast(`Account provisioned for ${newEmpData.name} (${email})`, 'success');
     return data.user;
@@ -448,8 +482,11 @@ export const AppProvider = ({ children }) => {
       supabase.from('profiles').update({
         clock_in_time: nowTime,
         clock_out_time: '--',
-        geofence_status: 'INSIDE_PERIMETER',
+        geofence_status: locationData.distance <= 150 ? 'INSIDE_PERIMETER' : 'REMOTE_APPROVED',
         current_distance_meters: locationData.distance,
+        accuracy_variance: locationData.accuracy || '± 5m',
+        last_lat: locationData.lat ?? null,
+        last_lng: locationData.lng ?? null,
         status: 'ACTIVE_ONLINE'
       }).eq('id', currentUser.id)
     ]);
@@ -504,6 +541,14 @@ export const AppProvider = ({ children }) => {
       showToast(error.message, 'error');
       return null;
     }
+    await createNotification({
+      category: 'SPRINT',
+      title: `New Project Created: ${data.title}`,
+      description: `${currentUser.name} created project "${data.title}" for ${data.client}.`,
+      severity: 'NORMAL',
+      icon: 'folder_open',
+      actionRoute: `/portal/discussions?project=${data.id}`
+    });
     await loadWorkspaceData(currentUser.id);
     showToast(`Project created: "${data.title}"`, 'success');
     return mapProjectRow(data);
@@ -547,6 +592,15 @@ export const AppProvider = ({ children }) => {
       showToast(error.message, 'error');
       return null;
     }
+    await createNotification({
+      category: 'SPRINT',
+      title: `Task Assigned: ${data.title}`,
+      description: `${currentUser.name} assigned "${data.title}" to ${data.assigned_to_name}.`,
+      severity: data.priority === 'CRITICAL' ? 'HIGH' : 'NORMAL',
+      icon: 'task_alt',
+      actionRoute: '/portal/tasks',
+      userId: matchingAssignee?.id || null
+    });
     await loadWorkspaceData(currentUser.id);
     showToast(`Task assigned: "${data.title}"`, 'success');
     return mapTaskRow(data);
@@ -646,6 +700,14 @@ export const AppProvider = ({ children }) => {
       showToast(error.message, 'error');
       return;
     }
+    await createNotification({
+      category: 'PERSONNEL',
+      title: `Leave Request: ${currentUser.name}`,
+      description: `${currentUser.name} requested ${leaveReq.type} (${leaveReq.startDate} to ${leaveReq.endDate}).`,
+      severity: 'NORMAL',
+      icon: 'event',
+      actionRoute: '/portal/leaves'
+    });
     await loadWorkspaceData(currentUser.id);
     showToast(`Leave request submitted (${leaveReq.startDate} to ${leaveReq.endDate})`, 'success');
   };
@@ -659,6 +721,14 @@ export const AppProvider = ({ children }) => {
       showToast(error.message, 'error');
       return;
     }
+    await createNotification({
+      category: 'PERSONNEL',
+      title: `Leave Request ${status}`,
+      description: `${currentUser.name} marked leave request as ${status}.`,
+      severity: 'NORMAL',
+      icon: 'event_available',
+      actionRoute: '/portal/leaves'
+    });
     await loadWorkspaceData(currentUser.id);
     showToast(`Leave request ${status.toLowerCase()}`, 'info');
   };
@@ -683,6 +753,30 @@ export const AppProvider = ({ children }) => {
     showToast('Notifications cleared', 'info');
   };
 
+  // Computed Leave Balances from approved leave_requests
+  const myApprovedLeaves = leaveRequests.filter(
+    l => l.employee_id === currentUser?.id && l.status === 'APPROVED'
+  );
+  const calcUsedDays = (typeKey) =>
+    myApprovedLeaves
+      .filter(l => (l.leave_type || '').toUpperCase().includes(typeKey))
+      .reduce((sum, l) => {
+        const start = new Date(l.start_date);
+        const end = new Date(l.end_date);
+        const diff = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1);
+        return sum + (Number.isNaN(diff) ? 1 : diff);
+      }, 0);
+
+  const annualUsed = calcUsedDays('ANNUAL');
+  const sickUsed = calcUsedDays('SICK');
+  const sabbaticalUsed = calcUsedDays('SABBATICAL');
+
+  const leaveBalances = {
+    annualLeave: { total: 20, used: annualUsed, remaining: Math.max(0, 20 - annualUsed) },
+    sickLeave: { total: 10, used: sickUsed, remaining: Math.max(0, 10 - sickUsed) },
+    sabbatical: { total: 5, used: sabbaticalUsed, remaining: Math.max(0, 5 - sabbaticalUsed) }
+  };
+
   // Computed Studio Stats from live DB
   const totalEmployees = employees.length;
   const clockedInCount = employees.filter(e => e.clockInTime && e.clockInTime !== '--' && e.clockOutTime === '--').length;
@@ -690,6 +784,12 @@ export const AppProvider = ({ children }) => {
   const remoteSyncCount = employees.filter(e => e.geofenceStatus === 'REMOTE_APPROVED').length;
   const completedTasksCount = tasks.filter(t => t.status === 'DONE').length;
   const tasksCompletionRate = tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 100) : 0;
+
+  const totalRevenueL = projects.reduce((acc, p) => acc + parseLakhsOrNumber(p.budgetUSD), 0);
+  const impactRevenueL = projects
+    .filter(p => (p.client || '').toLowerCase().includes('mind empowered'))
+    .reduce((acc, p) => acc + parseLakhsOrNumber(p.budgetUSD), 0);
+  const totalPipelineL = inquiries.reduce((acc, i) => acc + parseLakhsOrNumber(i.budgetTier), 0);
 
   const studioStats = {
     clockedInCount,
@@ -700,19 +800,19 @@ export const AppProvider = ({ children }) => {
     tasksCompletionRate,
     criticalPathItems: tasks.filter(t => t.priority === 'CRITICAL' && t.status !== 'DONE').length,
     newBookingsCount: inquiries.length,
-    pipelineValue: '₹14.5L',
+    pipelineValue: totalPipelineL > 0 ? formatLakhs(totalPipelineL) : '₹0.0L',
     activeProjectsCount: projects.length,
     overdueTasksCount: tasks.filter(t => t.priority === 'CRITICAL' && t.status === 'BACKLOG').length,
-    revenueUSD: '₹28.4L',
-    revenueChangePercent: '+22.4%',
-    velocityScore: '95.8%',
-    socialImpactUSD: '₹4.8L',
+    revenueUSD: totalRevenueL > 0 ? formatLakhs(totalRevenueL) : '₹0.0L',
+    revenueChangePercent: `${projects.length} Active`,
+    velocityScore: `${tasksCompletionRate}%`,
+    socialImpactUSD: impactRevenueL > 0 ? formatLakhs(impactRevenueL) : '₹0.0L',
     geofenceRadiusMeters: 150,
     hubLat: 9.9312,
     hubLng: 76.2673,
     hubName: 'Cyber Aliens HQ, Kochi, Kerala',
     cluster: 'IN-KOCHI-CA01',
-    latencyMs: 11
+    latencyMs
   };
 
   const partnerFocus = currentUser?.partnerFocus || null;

@@ -5,8 +5,41 @@ import '../styles/StudioOperationsDashboard.css';
 
 export const StudioOperationsDashboard = () => {
   const navigate = useNavigate();
-  const { studioStats, projects, inquiries, updateInquiryStatus, currentUser, partnerFocus, setIsNewProjectModalOpen, showToast } = useApp();
+  const { studioStats, projects, inquiries, employees, updateInquiryStatus, currentUser, partnerFocus, setIsNewProjectModalOpen, showToast } = useApp();
   const [selectedTimeline, setSelectedTimeline] = useState('Q1');
+
+  const isWithin30Days = (dateStr) => {
+    if (!dateStr) return true;
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return true;
+    return (Date.now() - d.getTime()) <= 30 * 24 * 60 * 60 * 1000;
+  };
+
+  const visibleProjects = selectedTimeline === '30D'
+    ? projects.filter(p => isWithin30Days(p.createdAt))
+    : projects;
+  const visibleInquiries = selectedTimeline === '30D'
+    ? inquiries.filter(i => isWithin30Days(i.createdAt))
+    : inquiries;
+
+  const departments = [
+    { key: 'Software & Automation', label: 'Software & Automation' },
+    { key: 'Business Development', label: 'Business Development' },
+    { key: 'Client Relations', label: 'Client Relations & Onboarding' },
+    { key: 'Design & Content', label: 'Design, Content & Marketing' }
+  ];
+
+  const deptStats = departments.map(dept => {
+    const members = employees.filter(e =>
+      dept.key === 'Design & Content'
+        ? (e.roleCategory === 'Design & Content' || e.roleCategory === 'Digital Marketing')
+        : e.roleCategory === dept.key
+    );
+    const avgLoad = members.length > 0
+      ? Math.round(members.reduce((sum, m) => sum + (m.workloadPercent || 70), 0) / members.length)
+      : 0;
+    return { ...dept, count: members.length, load: avgLoad };
+  });
 
   const handleExportAuditCsv = () => {
     const headers = ['Project', 'Client', 'Discipline', 'Progress %', 'Status', 'Budget'];
@@ -204,7 +237,7 @@ export const StudioOperationsDashboard = () => {
                   </span>
                   <span style={{ color: 'var(--color-outline-variant)' }}>•</span>
                   <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>
-                    5 Active Streams
+                    {visibleProjects.length} Active Streams
                   </span>
                 </div>
                 <h2 className="font-headline-sm" style={{ marginTop: '4px' }}>Active Client Engagements</h2>
@@ -239,7 +272,7 @@ export const StudioOperationsDashboard = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {projects.map(proj => (
+                  {visibleProjects.map(proj => (
                     <tr key={proj.id}>
                       <td>
                         <div style={{ fontWeight: '700', color: 'var(--color-on-surface)' }}>{proj.title}</div>
@@ -306,66 +339,28 @@ export const StudioOperationsDashboard = () => {
                 <h3 className="font-headline-sm" style={{ marginTop: '4px' }}>Resource Craft Allocation</h3>
               </div>
               <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>
-                8 FTE Studio Core
+                {employees.length} Active Accounts
               </span>
             </div>
 
             <div className="craft-bars-grid">
-              <div className="craft-bar-box">
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                  <span>Business Process Automation &amp; WordPress</span>
-                  <span>88% Load</span>
+              {deptStats.map(d => (
+                <div key={d.key} className="craft-bar-box">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
+                    <span>{d.label}</span>
+                    <span style={{ color: d.load >= 85 ? 'var(--color-secondary)' : 'inherit' }}>{d.load}% Load</span>
+                  </div>
+                  <div className="craft-bar-track">
+                    <div className={`craft-bar-fill ${d.load >= 85 ? 'secondary' : ''}`} style={{ width: `${d.load}%` }}></div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-on-surface-variant)' }}>
+                    <span>{d.count} {d.count === 1 ? 'Member' : 'Members'} Allocated</span>
+                    <span style={{ color: d.load >= 85 ? 'var(--color-secondary)' : '#059669', fontWeight: '600' }}>
+                      {d.count === 0 ? 'Unassigned' : d.load >= 85 ? 'High Utilization' : 'Healthy Margin'}
+                    </span>
+                  </div>
                 </div>
-                <div className="craft-bar-track">
-                  <div className="craft-bar-fill" style={{ width: '88%' }}></div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-on-surface-variant)' }}>
-                  <span>Software &amp; Automation Team</span>
-                  <span style={{ color: 'var(--color-secondary)', fontWeight: '600' }}>Active Delivery</span>
-                </div>
-              </div>
-
-              <div className="craft-bar-box">
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                  <span>UI/UX, App Design &amp; Digital Marketing</span>
-                  <span style={{ color: 'var(--color-secondary)' }}>94% Load</span>
-                </div>
-                <div className="craft-bar-track">
-                  <div className="craft-bar-fill secondary" style={{ width: '94%' }}></div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-on-surface-variant)' }}>
-                  <span>2 Staff Allocated</span>
-                  <span style={{ color: 'var(--color-secondary)', fontWeight: '700' }}>Capacity Cap Alert</span>
-                </div>
-              </div>
-
-              <div className="craft-bar-box">
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                  <span>Kinetic Brand Architecture</span>
-                  <span>72% Load</span>
-                </div>
-                <div className="craft-bar-track">
-                  <div className="craft-bar-fill" style={{ width: '72%' }}></div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-on-surface-variant)' }}>
-                  <span>2 Staff Allocated</span>
-                  <span style={{ color: '#059669', fontWeight: '600' }}>Healthy Margin</span>
-                </div>
-              </div>
-
-              <div className="craft-bar-box">
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                  <span>Strategic Systems & UX</span>
-                  <span>65% Load</span>
-                </div>
-                <div className="craft-bar-track">
-                  <div className="craft-bar-fill" style={{ width: '65%' }}></div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-on-surface-variant)' }}>
-                  <span>1 Staff Allocated</span>
-                  <span style={{ color: '#059669', fontWeight: '600' }}>Available for Triage</span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
@@ -387,7 +382,7 @@ export const StudioOperationsDashboard = () => {
             </p>
 
             <div className="inquiries-list">
-              {inquiries.map(inq => (
+              {visibleInquiries.map(inq => (
                 <div key={inq.id} className="inquiry-item">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>

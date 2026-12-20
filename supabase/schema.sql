@@ -31,8 +31,13 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   skills text[] NOT NULL DEFAULT ARRAY['Web Design', 'Automation'],
   kpis jsonb NOT NULL DEFAULT '{"sprintVelocity":90,"codeQuality":92,"mentorshipHours":10,"innovationIndex":88}'::jsonb,
   created_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  last_lat double precision,
+  last_lng double precision,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_lat double precision;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_lng double precision;
 
 -- 2. PROJECTS
 CREATE TABLE IF NOT EXISTS public.projects (
@@ -67,8 +72,13 @@ CREATE TABLE IF NOT EXISTS public.tasks (
   logged_hours numeric NOT NULL DEFAULT 0,
   description text DEFAULT '',
   created_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  last_lat double precision,
+  last_lng double precision,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_lat double precision;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_lng double precision;
 
 -- 4. CLIENT INQUIRIES & PROPOSALS (linked to partner profiles)
 CREATE TABLE IF NOT EXISTS public.inquiries (

@@ -65,7 +65,7 @@ export const ClockInModal = () => {
 
         <div className="modal-header-block">
           <div className="font-label-caps" style={{ color: 'var(--color-secondary)' }}>
-            // BIOMETRIC & GEOFENCE TELEMETRY
+            // LIVE GPS &amp; GEOFENCE TELEMETRY
           </div>
           <h2 className="modal-title">
             {isClockedIn ? 'Active Punch Verification' : 'Punch Clock-In Request'}
@@ -114,10 +114,18 @@ export const ClockInModal = () => {
             <button
               type="button"
               className="modal-punch-confirm-btn"
-              onClick={() => handleClockIn({ distance: distanceMeters, accuracy: accuracyLabel, verified: true })}
+              onClick={() =>
+                handleClockIn({
+                  distance: distanceMeters,
+                  accuracy: accuracyLabel,
+                  lat: gpsCoords ? Number(gpsCoords.lat) : null,
+                  lng: gpsCoords ? Number(gpsCoords.lng) : null,
+                  verified: true
+                })
+              }
             >
-              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>fingerprint</span>
-              <span>Confirm Live Clock-In</span>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>my_location</span>
+              <span>Confirm Live GPS Clock-In</span>
             </button>
           ) : (
             <button

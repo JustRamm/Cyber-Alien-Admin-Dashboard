@@ -73,7 +73,17 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
     e => e.geofenceStatus === 'OUT_OF_BOUNDS' || e.geofenceStatus === 'BREACH_FLAGGED'
   ).length;
 
-  const otherMembers = employees.filter(e => e.id !== currentUser.id).slice(0, 2);
+  const otherMembers = employees
+    .filter(e => e.id !== currentUser.id && e.lastLat != null && e.lastLng != null)
+    .slice(0, 4);
+
+  const getPinPosition = (lat, lng) => {
+    const dLat = (lat - displayLat) * 111000;
+    const dLng = (lng - displayLng) * 111000 * Math.cos((displayLat * Math.PI) / 180);
+    const clampedX = Math.max(-35, Math.min(35, dLng / 20));
+    const clampedY = Math.max(-35, Math.min(35, -dLat / 20));
+    return { top: `${48 + clampedY}%`, left: `${48 + clampedX}%` };
+  };
 
   const mapTypeParam = mapTheme === 'satellite' ? 'k' : 'm';
   const googleMapUrl = `https://maps.google.com/maps?q=${displayLat},${displayLng}&t=${mapTypeParam}&z=16&output=embed`;
@@ -278,39 +288,27 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
             </div>
           )}
 
-          {/* Live Team Member Pin 1 */}
-          {otherMembers[0] && (
-            <div
-              className="specialist-callout-item sarah-callout"
-              style={{ top: '38%', left: '58.5%' }}
-              onClick={() => handlePinClick(otherMembers[0])}
-            >
-              <div className="callout-avatar-wrap">
-                <img src={otherMembers[0].avatar} alt={otherMembers[0].name} className="callout-avatar-img" />
+          {/* Live Teammate Pins (only shown for teammates with real saved GPS coordinates) */}
+          {otherMembers.map((member) => {
+            const pos = getPinPosition(member.lastLat, member.lastLng);
+            const dist = haversineMeters(member.lastLat, member.lastLng, hqLat, hqLng);
+            return (
+              <div
+                key={member.id}
+                className="specialist-callout-item sarah-callout"
+                style={pos}
+                onClick={() => handlePinClick(member, dist)}
+              >
+                <div className="callout-avatar-wrap">
+                  <img src={member.avatar} alt={member.name} className="callout-avatar-img" />
+                </div>
+                <div className="callout-text-pill">
+                  {member.name.split(' ')[0]} • {dist >= 1000 ? `${(dist / 1000).toFixed(1)}km` : `${dist}m`}
+                </div>
+                <span className="beacon-anchor-dot sarah-anchor"></span>
               </div>
-              <div className="callout-text-pill">
-                {otherMembers[0].name.split(' ')[0]} • {otherMembers[0].node}
-              </div>
-              <span className="beacon-anchor-dot sarah-anchor"></span>
-            </div>
-          )}
-
-          {/* Live Team Member Pin 2 */}
-          {otherMembers[1] && (
-            <div
-              className="specialist-callout-item"
-              style={{ top: '24%', left: '66%' }}
-              onClick={() => handlePinClick(otherMembers[1])}
-            >
-              <div className="callout-avatar-wrap">
-                <img src={otherMembers[1].avatar} alt={otherMembers[1].name} className="callout-avatar-img" />
-              </div>
-              <div className="callout-text-pill">
-                {otherMembers[1].name.split(' ')[0]} • {otherMembers[1].node}
-              </div>
-              <span className="beacon-anchor-dot sarah-anchor"></span>
-            </div>
-          )}
+            );
+          })}
         </div>
 
         {/* Top-Left Box: Real-Time GPS Trace */}
