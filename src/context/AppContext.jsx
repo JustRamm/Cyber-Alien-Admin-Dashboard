@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { evaluateClockInNow } from '../utils/attendance';
 
 const AppContext = createContext(null);
 
@@ -489,7 +490,9 @@ export const AppProvider = ({ children }) => {
   // Clock In / Out
   const handleClockIn = async (locationData = { distance: 25, accuracy: '± 3.0m' }) => {
     if (!currentUser?.id) return;
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const now = new Date();
+    const nowTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const punctuality = evaluateClockInNow(now);
 
     await Promise.all([
       supabase.from('attendance_logs').insert({
@@ -497,7 +500,7 @@ export const AppProvider = ({ children }) => {
         event_type: 'CLOCK_IN',
         distance_meters: locationData.distance,
         accuracy: locationData.accuracy,
-        geofence_status: 'INSIDE_PERIMETER'
+        geofence_status: locationData.distance <= 150 ? 'INSIDE_PERIMETER' : 'REMOTE_APPROVED'
       }),
       supabase.from('profiles').update({
         clock_in_time: nowTime,
@@ -511,9 +514,23 @@ export const AppProvider = ({ children }) => {
       }).eq('id', currentUser.id)
     ]);
 
+    if (punctuality.code === 'LATE') {
+      await createNotification({
+        category: 'ATTENDANCE',
+        title: `Late Clock-In: ${currentUser.name}`,
+        description: `${currentUser.name} clocked in at ${nowTime} (after 9:30 AM cutoff).`,
+        severity: 'HIGH',
+        icon: 'schedule',
+        actionRoute: '/admin/attendance'
+      });
+    }
+
     setIsClockedIn(true);
     await loadWorkspaceData(currentUser.id);
-    showToast(`Clocked in at ${nowTime} (${currentUser.hub})`, 'success');
+    showToast(
+      `Clocked in at ${nowTime} — ${punctuality.label} (Mon–Fri 8:30–9:30 AM window)`,
+      punctuality.code === 'LATE' ? 'error' : 'success'
+    );
     setClockInModalOpen(false);
   };
 

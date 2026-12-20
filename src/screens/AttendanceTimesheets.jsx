@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { evaluateClockInTimeString } from '../utils/attendance';
 import '../styles/AttendanceTimesheets.css';
 
 export const AttendanceTimesheets = () => {
@@ -17,7 +18,7 @@ export const AttendanceTimesheets = () => {
       out: currentUser.clockOutTime || '--',
       hours: `${myLogs[0]?.hoursLogged ?? 0}h`,
       hub: currentUser.hub || 'Cyber Aliens HQ, Kochi',
-      status: currentUser.geofenceStatus || 'ACTIVE'
+      status: evaluateClockInTimeString(currentUser.clockInTime).label.toUpperCase()
     },
     ...myLogs.map(l => ({
       date: l.date,

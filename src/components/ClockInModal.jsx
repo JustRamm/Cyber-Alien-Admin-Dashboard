@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { evaluateClockInNow } from '../utils/attendance';
 import '../styles/ClockInModal.css';
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -50,6 +51,7 @@ export const ClockInModal = () => {
   if (!clockInModalOpen) return null;
 
   const isWithin = distanceMeters <= (studioStats.geofenceRadiusMeters || 150);
+  const punctuality = evaluateClockInNow();
 
   return (
     <div className="modal-backdrop-overlay" onClick={() => setClockInModalOpen(false)}>
@@ -102,8 +104,10 @@ export const ClockInModal = () => {
               <div className="telemetry-data-val">{accuracyLabel}</div>
             </div>
             <div className="telemetry-data-card">
-              <div className="telemetry-data-title">Node Cluster</div>
-              <div className="telemetry-data-val">{studioStats.cluster}</div>
+              <div className="telemetry-data-title">Shift Status (9 AM)</div>
+              <div className="telemetry-data-val" style={{ color: punctuality.color }}>
+                {punctuality.label}
+              </div>
             </div>
           </div>
         </div>

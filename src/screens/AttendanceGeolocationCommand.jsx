@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { GeofenceRadar } from '../components/GeofenceRadar';
 import { UserAvatar } from '../components/UserAvatar';
+import { evaluateClockInTimeString } from '../utils/attendance';
 import '../styles/AttendanceGeolocationCommand.css';
 
 export const AttendanceGeolocationCommand = () => {
@@ -14,9 +15,11 @@ export const AttendanceGeolocationCommand = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredPunches = employees.filter(emp => {
+    const p = evaluateClockInTimeString(emp.clockInTime);
     if (roleFilter !== 'ALL' && emp.roleCategory !== roleFilter) return false;
-    if (statusFilter === 'ON_TIME' && emp.geofenceStatus !== 'INSIDE_PERIMETER') return false;
-    if (statusFilter === 'BREACH' && emp.geofenceStatus !== 'BREACH_FLAGGED') return false;
+    if (statusFilter === 'ON_TIME' && p.code !== 'ON_TIME') return false;
+    if (statusFilter === 'LATE' && p.code !== 'LATE') return false;
+    if (statusFilter === 'TOO_EARLY' && p.code !== 'TOO_EARLY') return false;
     if (searchQuery.trim() && !emp.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
@@ -122,10 +125,12 @@ export const AttendanceGeolocationCommand = () => {
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
               >
-                <option value="ALL">All Roles (18)</option>
-                <option value="Engineering">Engineering (8)</option>
-                <option value="Design & Systems">Design & Systems (6)</option>
-                <option value="3D Motion & Spatial">3D Motion & Spatial (4)</option>
+                <option value="ALL">All Departments ({employees.length})</option>
+                <option value="Software & Automation">Software &amp; Automation</option>
+                <option value="Business Development">Business Development</option>
+                <option value="Client Relations">Client Relations</option>
+                <option value="Design & Content">Design &amp; Content</option>
+                <option value="Digital Marketing">Digital Marketing</option>
               </select>
               <span className="material-symbols-outlined" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', fontSize: '16px', color: 'var(--color-on-surface-variant)' }}>
                 expand_more
@@ -138,9 +143,10 @@ export const AttendanceGeolocationCommand = () => {
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
-                <option value="ALL">Status: All Telemetry</option>
-                <option value="ON_TIME">On Time (Inside Geofence)</option>
-                <option value="BREACH">Outside Bounds (Breaches)</option>
+                <option value="ALL">Status: All Attendance</option>
+                <option value="ON_TIME">On Time (8:30–9:30 AM)</option>
+                <option value="TOO_EARLY">Too Early (&lt; 8:30 AM)</option>
+                <option value="LATE">Late (&gt; 9:30 AM)</option>
               </select>
               <span className="material-symbols-outlined" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', fontSize: '16px', color: 'var(--color-on-surface-variant)' }}>
                 filter_alt
@@ -325,19 +331,22 @@ export const AttendanceGeolocationCommand = () => {
                   </td>
                   <td style={{ color: 'var(--color-on-surface-variant)' }}>{emp.accuracyVariance}</td>
                   <td>
-                    {emp.geofenceStatus === 'INSIDE_PERIMETER' ? (
-                      <span className="accuracy-pill">
-                        <span className="status-dot"></span>
-                        ON TIME
-                      </span>
-                    ) : emp.geofenceStatus === 'BREACH_FLAGGED' ? (
-                      <span className="accuracy-pill" style={{ background: 'var(--color-error-container)', color: 'var(--color-error)' }}>
-                        <span className="material-symbols-outlined" style={{ fontSize: '13px' }}>warning</span>
-                        BREACH FLAG
-                      </span>
-                    ) : (
-                      <span className="telemetry-chip">REMOTE SYNC</span>
-                    )}
+                    {(() => {
+                      const punctuality = evaluateClockInTimeString(emp.clockInTime);
+                      return (
+                        <span
+                          className="accuracy-pill"
+                          style={{
+                            color: punctuality.color,
+                            borderColor: `${punctuality.color}40`,
+                            backgroundColor: `${punctuality.color}12`
+                          }}
+                        >
+                          <span className="status-dot" style={{ backgroundColor: punctuality.color }}></span>
+                          {punctuality.label.toUpperCase()}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <button
