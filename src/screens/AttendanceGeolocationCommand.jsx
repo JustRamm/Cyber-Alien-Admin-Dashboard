@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { GeofenceRadar } from '../components/GeofenceRadar';
+import { UserAvatar } from '../components/UserAvatar';
 import '../styles/AttendanceGeolocationCommand.css';
 
 export const AttendanceGeolocationCommand = () => {
@@ -305,7 +306,7 @@ export const AttendanceGeolocationCommand = () => {
                 <tr key={emp.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <img src={emp.avatar} alt={emp.name} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
+                      <UserAvatar src={emp.avatar} name={emp.name} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
                       <div>
                         <div style={{ fontWeight: '700', color: 'var(--color-on-surface)' }}>{emp.name}</div>
                         <div className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>{emp.code} // {emp.node}</div>

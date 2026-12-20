@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { GeofenceRadar } from '../components/GeofenceRadar';
+import { UserAvatar } from '../components/UserAvatar';
 import '../styles/AdminMissionControl.css';
 
 const PARTNER_CONFIG = {
@@ -301,7 +302,7 @@ export const AdminMissionControl = () => {
                     <tr key={emp.id}>
                       <td>
                         <div className="pulse-specialist-cell">
-                          <img src={emp.avatar} alt={emp.name} className="pulse-avatar" />
+                          <UserAvatar src={emp.avatar} name={emp.name} className="pulse-avatar" />
                           <div>
                             <div className="pulse-specialist-name">{emp.name}</div>
                             <div className="pulse-specialist-code">{emp.code} • {emp.level}</div>

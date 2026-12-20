@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from './UserAvatar';
 import '../styles/Sidebar.css';
 
 export const Sidebar = () => {
@@ -271,9 +272,9 @@ export const Sidebar = () => {
         <div className="sidebar-user-capsule">
           <div className="capsule-user-left">
             <div className="capsule-avatar-wrap">
-              <img
+              <UserAvatar
                 src={currentUser.avatar}
-                alt={currentUser.name}
+                name={currentUser.name}
                 className="capsule-avatar-img"
               />
               <span className="capsule-status-dot"></span>

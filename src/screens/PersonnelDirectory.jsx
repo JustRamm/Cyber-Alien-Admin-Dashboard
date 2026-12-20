@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from '../components/UserAvatar';
 import '../styles/PersonnelDirectory.css';
 
 export const PersonnelDirectory = () => {
@@ -146,7 +147,7 @@ export const PersonnelDirectory = () => {
               <div className="personnel-card-header">
                 <div className="personnel-avatar-group">
                   <div className="personnel-avatar-wrap">
-                    <img src={emp.avatar} alt={emp.name} className="personnel-avatar-img" />
+                    <UserAvatar src={emp.avatar} name={emp.name} className="personnel-avatar-img" />
                     <span
                       className="status-dot"
                       style={{

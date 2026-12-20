@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from '../components/UserAvatar';
 import '../styles/EmployeeProfileKPIs.css';
 
 export const EmployeeProfileKPIs = () => {
@@ -10,7 +11,7 @@ export const EmployeeProfileKPIs = () => {
       {/* Profile Header Hero */}
       <div className="profile-kpi-hero">
         <div className="profile-hero-user">
-          <img src={currentUser.avatar} alt={currentUser.name} className="profile-avatar-large" />
+          <UserAvatar src={currentUser.avatar} name={currentUser.name} className="profile-avatar-large" />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h1 className="font-headline-lg">{currentUser.name}</h1>

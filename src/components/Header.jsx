@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from './UserAvatar';
 import '../styles/Header.css';
 
 export const Header = () => {
@@ -229,13 +230,13 @@ export const Header = () => {
             title={`${currentUser.name} (${currentPreset?.roleTitle || currentUser.title})`}
             aria-label="User Profile Menu"
           >
-            <img src={currentUser.avatar} alt={currentUser.name} className="header-avatar-img" />
+            <UserAvatar src={currentUser.avatar} name={currentUser.name} className="header-avatar-img" />
           </button>
 
           {profileDropdownOpen && (
             <div className="header-profile-dropdown">
               <div className="dropdown-user-header">
-                <img src={currentUser.avatar} alt={currentUser.name} className="dropdown-avatar-img" />
+                <UserAvatar src={currentUser.avatar} name={currentUser.name} className="dropdown-avatar-img" />
                 <div className="dropdown-user-info">
                   <div className="dropdown-user-name">{currentUser.name}</div>
                   <div className="dropdown-user-role">{currentPreset?.roleTitle || currentUser.title}</div>

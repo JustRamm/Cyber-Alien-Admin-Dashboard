@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from '../components/UserAvatar';
 import '../styles/EmployeeDetailControl.css';
 
 export const EmployeeDetailControl = () => {
@@ -30,7 +31,7 @@ export const EmployeeDetailControl = () => {
       <div className="emp-detail-hero">
         <div className="emp-detail-hero-content">
           <div className="emp-hero-left">
-            <img src={employee.avatar} alt={employee.name} className="emp-hero-avatar" />
+            <UserAvatar src={employee.avatar} name={employee.name} className="emp-hero-avatar" />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <h1 className="font-headline-lg" style={{ color: '#ffffff' }}>{employee.name}</h1>

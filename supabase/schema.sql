@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   node text NOT NULL DEFAULT 'KOCHI HQ',
   hub text NOT NULL DEFAULT 'Cyber Aliens HQ, Kochi',
   level text NOT NULL DEFAULT 'SPECIALIST',
-  avatar text DEFAULT 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80',
+  avatar text DEFAULT '',
   status text NOT NULL DEFAULT 'ACTIVE_ONLINE',
   geofence_status text NOT NULL DEFAULT 'INSIDE_PERIMETER',
   current_distance_meters integer NOT NULL DEFAULT 25,
@@ -197,7 +197,7 @@ BEGIN
     COALESCE(NULLIF(meta->>'node', ''), 'KOCHI HQ'),
     COALESCE(NULLIF(meta->>'hub', ''), 'Cyber Aliens HQ, Kochi'),
     CASE WHEN is_admin THEN 'PARTNER // ADMIN' ELSE 'SPECIALIST' END,
-    COALESCE(NULLIF(meta->>'avatar', ''), 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80'),
+    COALESCE(NULLIF(meta->>'avatar', ''), ''),
     CASE
       WHEN jsonb_typeof(meta->'skills') = 'array'
         THEN ARRAY(SELECT jsonb_array_elements_text(meta->'skills'))

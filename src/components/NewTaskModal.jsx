@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from './UserAvatar';
 import '../styles/NewTaskModal.css';
 
 export const NewTaskModal = () => {
@@ -149,7 +150,7 @@ export const NewTaskModal = () => {
                     className={`member-radio-pill ${isSelected ? 'active' : ''}`}
                     onClick={() => setAssignedMember(emp.name)}
                   >
-                    <img src={emp.avatar} alt={emp.name} className="member-pill-avatar" />
+                    <UserAvatar src={emp.avatar} name={emp.name} className="member-pill-avatar" />
                     <div className="member-pill-info">
                       <span className="member-pill-name">{emp.name}</span>
                       <span className="member-pill-role" style={{ color: 'var(--color-secondary)', fontWeight: 700, fontSize: '10.5px' }}>

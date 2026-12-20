@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from '../components/UserAvatar';
 import '../styles/ProjectChatrooms.css';
 
 export const ProjectChatrooms = () => {
@@ -111,7 +112,7 @@ export const ProjectChatrooms = () => {
           </button>
 
           <div className="chatrooms-user-pill">
-            <img src={currentUser.avatar} alt={currentUser.name} className="chatrooms-user-avatar" />
+            <UserAvatar src={currentUser.avatar} name={currentUser.name} className="chatrooms-user-avatar" />
             <div>
               <div style={{ fontSize: '12.5px', fontWeight: 700 }}>{currentUser.name}</div>
               <div style={{ fontSize: '10.5px', color: 'var(--color-secondary)', fontWeight: 600 }}>
@@ -246,7 +247,7 @@ export const ProjectChatrooms = () => {
                 const roleBadgeColor = getRoleBadgeColor(msg.role);
                 return (
                   <div key={msg.id} className={`chat-message-bubble ${isMe ? 'my-message' : ''}`}>
-                    <img src={msg.avatar} alt={msg.senderName} className="msg-sender-avatar" />
+                    <UserAvatar src={msg.avatar} name={msg.senderName} className="msg-sender-avatar" />
                     <div className="msg-content-block">
                       <div className="msg-header-line">
                         <span className="msg-sender-name">{msg.senderName}</span>

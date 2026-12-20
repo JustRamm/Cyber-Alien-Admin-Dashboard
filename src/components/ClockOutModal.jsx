@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from './UserAvatar';
 import '../styles/ClockOutModal.css';
 
 export const ClockOutModal = () => {
@@ -76,7 +77,7 @@ export const ClockOutModal = () => {
           </p>
 
           <div className="clockout-user-strip">
-            <img src={currentUser.avatar} alt={currentUser.name} className="clockout-avatar" />
+            <UserAvatar src={currentUser.avatar} name={currentUser.name} className="clockout-avatar" />
             <div>
               <div className="clockout-user-name">{currentUser.name}</div>
               <div className="clockout-user-role">

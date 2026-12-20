@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
+import { UserAvatar } from './UserAvatar';
 import '../styles/GeofenceRadar.css';
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -276,7 +277,7 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
               title={`${currentUser.name} — Live GPS`}
             >
               <div className="callout-avatar-wrap">
-                <img src={currentUser.avatar} alt={currentUser.name} className="callout-avatar-img" />
+                <UserAvatar src={currentUser.avatar} name={currentUser.name} className="callout-avatar-img" />
               </div>
               <div className="callout-text-pill">
                 {currentUser.name.split(' ')[0]} •{' '}
@@ -300,7 +301,7 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
                 onClick={() => handlePinClick(member, dist)}
               >
                 <div className="callout-avatar-wrap">
-                  <img src={member.avatar} alt={member.name} className="callout-avatar-img" />
+                  <UserAvatar src={member.avatar} name={member.name} className="callout-avatar-img" />
                 </div>
                 <div className="callout-text-pill">
                   {member.name.split(' ')[0]} • {dist >= 1000 ? `${(dist / 1000).toFixed(1)}km` : `${dist}m`}
