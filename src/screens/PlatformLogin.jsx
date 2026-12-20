@@ -29,8 +29,8 @@ export const PlatformLogin = () => {
       {/* 1. Top Header Bar */}
       <header className="login-top-bar">
         <div className="brand-capsule-pill">
-          <div className="brand-hex-icon">
-            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>view_in_ar</span>
+          <div className="brand-hex-icon" style={{ background: 'transparent', padding: 0, overflow: 'hidden' }}>
+            <img src="/cyberaliens-icon.png" alt="Cyber Aliens" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
           </div>
           <span className="brand-capsule-title">CYBER ALIENS</span>
           <span className="brand-version-tag">ADMIN</span>
@@ -77,9 +77,11 @@ export const PlatformLogin = () => {
                   strokeLinejoin="round"
                 />
               </svg>
-              <div className="telemetry-meta">
+              <div className="telemetry-meta" style={{ minWidth: 0, flex: 1 }}>
                 <span className="telemetry-meta-label">PARTNERS</span>
-                <span className="telemetry-meta-value">Abiram • Sai Krishna • Fathima Asna</span>
+                <span className="telemetry-meta-value" style={{ whiteSpace: 'normal', lineHeight: 1.3 }}>
+                  Abiram T Bijoy • Sai Krishna • Fathima Asna
+                </span>
               </div>
             </div>
           </div>

@@ -38,7 +38,9 @@ export const ResetPassword = () => {
       {/* 1. Top Header Bar */}
       <header className="login-top-bar">
         <div className="brand-capsule-pill">
-          <div className="brand-hex-icon">⬡</div>
+          <div className="brand-hex-icon" style={{ background: 'transparent', padding: 0, overflow: 'hidden' }}>
+            <img src="/cyberaliens-icon.png" alt="Cyber Aliens" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+          </div>
           <span className="brand-capsule-title">CYBER ALIENS</span>
           <span className="brand-version-tag">v2.4</span>
         </div>
