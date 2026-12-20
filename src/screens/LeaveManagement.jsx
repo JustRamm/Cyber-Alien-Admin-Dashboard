@@ -3,16 +3,17 @@ import { useApp } from '../context/AppContext';
 import '../styles/LeaveManagement.css';
 
 export const LeaveManagement = () => {
-  const { leaveBalances, submitLeaveRequest } = useApp();
+  const { leaveBalances, leaveRequests, submitLeaveRequest, updateLeaveStatus, currentRole } = useApp();
 
   const [leaveType, setLeaveType] = useState('ANNUAL');
   const [startDate, setStartDate] = useState('2026-04-10');
   const [endDate, setEndDate] = useState('2026-04-14');
-  const [reason, setReason] = useState('Annual recharge sabbatical');
+  const [reason, setReason] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    submitLeaveRequest({ type: leaveType, startDate, endDate, reason });
+    await submitLeaveRequest({ type: leaveType, startDate, endDate, reason });
+    setReason('');
   };
 
   return (
@@ -111,7 +112,7 @@ export const LeaveManagement = () => {
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Coverage planned with Sarah Jenkins for WebGL deliverables..."
+                placeholder="Coverage planned with teammate for ongoing deliverables..."
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-outline-variant)', background: 'var(--color-surface-container-low)', fontSize: '14px' }}
               />
             </div>
@@ -123,38 +124,68 @@ export const LeaveManagement = () => {
           </form>
         </div>
 
-        {/* Blackout Calendar Card */}
+        {/* Live Leave Requests Feed + Admin Approval */}
         <div className="blackout-card">
           <div className="font-label-caps" style={{ color: 'var(--color-secondary)' }}>
-            // SPRINT DELIVERY FREEZES
+            // LIVE LEAVE QUEUE ({leaveRequests.length})
           </div>
           <h3 className="font-headline-sm" style={{ color: '#ffffff', margin: '4px 0 var(--space-md) 0' }}>
-            Studio Blackout Dates
+            {currentRole === 'ADMIN' ? 'Team Leave Approvals' : 'Submitted Leave Requests'}
           </h3>
           <p style={{ color: 'var(--color-primary-fixed-dim)', fontSize: '13px', marginBottom: 'var(--space-lg)' }}>
-            High-consequence client milestones. Time-off requires Super Admin override.
+            {currentRole === 'ADMIN'
+              ? 'Approve or reject incoming time-off requests from your team.'
+              : 'Track approval status from Cyber Aliens Partner Admins.'}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-            <div style={{ background: 'var(--color-tertiary-container)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                <span>Project Obsidian Mainnet Launch</span>
-                <span style={{ color: 'var(--color-secondary)' }}>Feb 26 – Feb 28</span>
+            {leaveRequests.length === 0 ? (
+              <div style={{ color: 'var(--color-primary-fixed-dim)', fontSize: '13px' }}>
+                No leave requests submitted yet.
               </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-primary-fixed-dim)', marginTop: 2 }}>
-                Critical Shader delivery freeze (Obsidian Cloud Inc.)
-              </div>
-            </div>
-
-            <div style={{ background: 'var(--color-tertiary-container)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                <span>STARLET 5.0 Foundation Demo</span>
-                <span style={{ color: 'var(--color-secondary)' }}>Mar 03 – Mar 05</span>
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-primary-fixed-dim)', marginTop: 2 }}>
-                Mind Empowered Foundation annual gala showcase
-              </div>
-            </div>
+            ) : (
+              leaveRequests.map((req) => (
+                <div
+                  key={req.id}
+                  style={{
+                    background: 'var(--color-tertiary-container)',
+                    padding: 'var(--space-md)',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid rgba(255,255,255,0.08)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700', gap: 8 }}>
+                    <span>{req.employee_name} — {req.leave_type}</span>
+                    <span style={{ color: req.status === 'APPROVED' ? '#10b981' : req.status === 'REJECTED' ? '#ef4444' : 'var(--color-secondary)' }}>
+                      {req.status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-primary-fixed-dim)', marginTop: 4 }}>
+                    {req.start_date} → {req.end_date} {req.reason ? `• ${req.reason}` : ''}
+                  </div>
+                  {currentRole === 'ADMIN' && req.status === 'PENDING' && (
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '4px 10px', fontSize: '11px' }}
+                        onClick={() => updateLeaveStatus(req.id, 'APPROVED')}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        style={{ padding: '4px 10px', fontSize: '11px', color: '#ffffff', borderColor: 'rgba(255,255,255,0.2)' }}
+                        onClick={() => updateLeaveStatus(req.id, 'REJECTED')}
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

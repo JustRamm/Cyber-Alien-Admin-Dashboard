@@ -6,12 +6,12 @@ import '../styles/EmployeeDetailControl.css';
 export const EmployeeDetailControl = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { employees, tasks, showToast } = useApp();
+  const { employees, tasks, currentUser, updateEmployeeProfile, canManageAccounts } = useApp();
 
   const [activeTab, setActiveTab] = useState('telemetry'); // telemetry | sprints | kpis | security
 
-  const employee = employees.find(e => e.id === id || e.code === id) || employees[0];
-  const assignedTasks = tasks.filter(t => t.assignedTo.includes(employee.name));
+  const employee = employees.find(e => e.id === id || e.code === id) || employees[0] || currentUser;
+  const assignedTasks = tasks.filter(t => (t.assignedTo || '').includes(employee?.name || ''));
 
   return (
     <div className="page-wrapper">
@@ -53,23 +53,44 @@ export const EmployeeDetailControl = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ backgroundColor: 'var(--color-primary-container)', border: '1px solid rgba(255,255,255,0.2)' }}
-              onClick={() => showToast(`Audit token refreshed for ${employee.name}`, 'info')}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>key</span>
-              <span>Generate Audit Token</span>
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => showToast(`Permissions updated for ${employee.name}`, 'success')}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>security</span>
-              <span>Edit Permissions</span>
-            </button>
+            {canManageAccounts && (
+              <>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ backgroundColor: 'var(--color-primary-container)', border: '1px solid rgba(255,255,255,0.2)' }}
+                  onClick={() =>
+                    updateEmployeeProfile(
+                      employee.id,
+                      { verified: true, status: 'ACTIVE_ONLINE' },
+                      `${employee.name} verified & set ACTIVE_ONLINE`
+                    )
+                  }
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>verified_user</span>
+                  <span>Verify &amp; Activate</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    const nextRole = employee.role === 'ADMIN' ? 'DEVELOPER' : 'ADMIN';
+                    updateEmployeeProfile(
+                      employee.id,
+                      {
+                        role: nextRole,
+                        is_partner_admin: nextRole === 'ADMIN',
+                        level: nextRole === 'ADMIN' ? 'PARTNER // ADMIN' : 'SPECIALIST'
+                      },
+                      `${employee.name} role updated to ${nextRole}`
+                    );
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>security</span>
+                  <span>{employee.role === 'ADMIN' ? 'Set Specialist Role' : 'Promote to Admin'}</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -118,7 +139,7 @@ export const EmployeeDetailControl = () => {
               <div style={{ background: 'var(--color-surface-container-low)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)' }}>
                 <div className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>Last Clock In</div>
                 <div style={{ fontSize: '18px', fontWeight: '800', marginTop: 4 }}>{employee.clockInTime}</div>
-                <div style={{ fontSize: '11px', color: '#059669', marginTop: 2 }}>Pier 14 Studio</div>
+                <div style={{ fontSize: '11px', color: '#059669', marginTop: 2 }}>{employee.hub || 'Cyber Aliens HQ, Kochi'}</div>
               </div>
               <div style={{ background: 'var(--color-surface-container-low)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)' }}>
                 <div className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>Current Variance</div>
@@ -217,19 +238,27 @@ export const EmployeeDetailControl = () => {
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
             <div style={{ padding: 'var(--space-md)', background: 'var(--color-surface-container-low)', borderRadius: 'var(--radius-md)' }}>
-              <strong>FIDO2 / WebAuthn Passkey:</strong> Enabled (MacBook Pro M3 Max)
+              <strong>Account Status:</strong> {employee.status} ({employee.role})
             </div>
             <div style={{ padding: 'var(--space-md)', background: 'var(--color-surface-container-low)', borderRadius: 'var(--radius-md)' }}>
-              <strong>WireGuard Mesh Node:</strong> Allowed (Peer 10.88.14.2)
+              <strong>Assigned Hub:</strong> {employee.hub || 'Cyber Aliens HQ, Kochi'} ({employee.node})
             </div>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ width: 'fit-content' }}
-              onClick={() => showToast('Revocation initiated: node will require re-authentication', 'error')}
-            >
-              Revoke Session & Force Re-Auth
-            </button>
+            {canManageAccounts && (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ width: 'fit-content' }}
+                onClick={() =>
+                  updateEmployeeProfile(
+                    employee.id,
+                    { status: employee.status === 'ON_LEAVE' ? 'ACTIVE_ONLINE' : 'ON_LEAVE' },
+                    `${employee.name} status updated`
+                  )
+                }
+              >
+                {employee.status === 'ON_LEAVE' ? 'Reactivate Account' : 'Mark On Leave / Suspend'}
+              </button>
+            )}
           </div>
         </div>
       )}

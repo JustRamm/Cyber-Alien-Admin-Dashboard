@@ -33,7 +33,7 @@ export const NotificationsCenter = () => {
     addNotification({
       category: 'GEOFENCE',
       title: 'Geofence Radar Scan Completed',
-      description: 'Pier 14 Studio mesh refreshed. 14 operatives confirmed inside 150m core boundary.',
+      description: 'Kochi HQ cluster refreshed. Live GPS and attendance synced across active team members.',
       severity: 'NORMAL',
       icon: 'radar',
       actionRoute: '/admin/attendance'

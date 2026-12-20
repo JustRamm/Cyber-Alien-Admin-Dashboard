@@ -22,7 +22,7 @@ export const EmployeeHomeClockIn = () => {
   const [taskFilter, setTaskFilter] = useState('ALL');
 
   // Filter tasks assigned to current user
-  const myTasks = tasks.filter(t => t.assignedTo.includes(currentUser.name));
+  const myTasks = tasks.filter(t => (t.assignedTo || '').includes(currentUser.name || ''));
 
   const filteredTasks = myTasks.filter(task => {
     if (taskFilter === 'ALL') return true;
@@ -36,10 +36,8 @@ export const EmployeeHomeClockIn = () => {
   // Projects relevant to current user
   const myProjects = projects.filter(p =>
     p.title === currentUser.activeSprint ||
-    p.leads?.some(lead => lead.toLowerCase().includes(currentUser.name.split(' ')[0].toLowerCase())) ||
-    p.discipline?.toLowerCase().includes('webgl') ||
-    p.discipline?.toLowerCase().includes('spatial') ||
-    p.discipline?.toLowerCase().includes('commercial')
+    p.leads?.some(lead => lead.toLowerCase().includes((currentUser.name || '').split(' ')[0].toLowerCase())) ||
+    true
   ).slice(0, 3);
 
   const handleQuickAdvance = (task) => {
@@ -54,10 +52,10 @@ export const EmployeeHomeClockIn = () => {
   };
 
   // Role-Specific Configuration
-  const isFrontend = currentRole === 'FRONTEND_DEV';
+  const isFrontend = currentRole === 'DEVELOPER' || currentRole === 'FRONTEND_DEV';
   const isBackend = currentRole === 'BACKEND_DEV';
   const isDesigner = currentRole === 'DESIGNER';
-  const isSales = currentRole === 'SALES';
+  const isSales = currentRole === 'BD_EXEC' || currentRole === 'MARKETING' || currentRole === 'SALES';
   const isAdmin = currentRole === 'ADMIN';
 
   return (
@@ -95,7 +93,7 @@ export const EmployeeHomeClockIn = () => {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => navigate('/portal/discussions?project=proj-obsidian')}
+            onClick={() => navigate('/portal/discussions')}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-secondary)' }}>forum</span>
             <span>Project Chatrooms</span>
@@ -160,7 +158,7 @@ export const EmployeeHomeClockIn = () => {
         <div className="spec-metric-card">
           <div className="spec-card-header">
             <span className="spec-card-label">
-              {isSales ? 'Deal Win Probability' : isDesigner ? 'Figma Token Parity' : isBackend ? 'Cluster Response Latency' : 'WebGL Frame Budget'}
+              {isSales ? 'Deal Win Probability' : isDesigner ? 'Design System Parity' : isBackend ? 'API Uptime' : 'Quality Benchmark'}
             </span>
             <span className="material-symbols-outlined spec-card-icon" style={{ color: '#10b981' }}>
               {isSales ? 'trending_up' : isDesigner ? 'sync' : isBackend ? 'speed' : 'desktop_windows'}
@@ -199,7 +197,7 @@ export const EmployeeHomeClockIn = () => {
           </div>
           <div className="spec-card-body">
             <div className="spec-stat-large">
-              {isSales ? '4 RFPs' : isDesigner ? '99.2%' : isBackend ? '128.4 Gb/s' : `${currentUser.kpis?.codeQuality || 98}%`}
+              {isSales ? `${inquiries.length} Active` : isDesigner ? '99.2%' : isBackend ? '11ms' : `${currentUser.kpis?.codeQuality || 94}%`}
             </div>
             <div className="spec-stat-sub">
               <span>{isSales ? 'Aura Botanica ($120k)' : isBackend ? 'Nominal cluster stream' : '0 blocker faults'}</span>
@@ -386,7 +384,7 @@ export const EmployeeHomeClockIn = () => {
             </div>
 
             <div className="specialist-skills-cloud">
-              {(currentUser.skills || ['WebGL Shaders', 'Three.js Core', 'WebGPU', 'GLSL Optimization']).map((skill, idx) => (
+              {(currentUser.skills?.length ? currentUser.skills : ['Business Process Automation', 'Web Design', 'WordPress', 'Platform Dev']).map((skill, idx) => (
                 <div key={idx} className="spec-skill-chip">
                   <span className="material-symbols-outlined skill-chip-icon">
                     {isSales ? 'handshake' : isDesigner ? 'palette' : isBackend ? 'dns' : 'terminal'}
@@ -411,7 +409,7 @@ export const EmployeeHomeClockIn = () => {
                 </div>
                 <div>
                   <div className="benchmark-label">{isSales ? 'Deals Closed' : isBackend ? 'Stream Speed' : 'GPU Memory'}</div>
-                  <div className="benchmark-val">{isSales ? '7 Contracts' : isBackend ? '128.4 Gb/s' : '142MB / 512MB'}</div>
+                  <div className="benchmark-val">{isSales ? `${inquiries.length} Inquiries` : `${currentUser.onTimeRate || '100%'}`}</div>
                 </div>
               </div>
             </div>

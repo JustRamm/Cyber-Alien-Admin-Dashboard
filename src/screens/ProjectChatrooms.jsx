@@ -10,21 +10,26 @@ export const ProjectChatrooms = () => {
     currentRole,
     currentPreset,
     projects,
+    employees,
     tasks,
     projectChats,
-    addProjectMessage,
-    showToast
+    addProject,
+    addProjectMessage
   } = useApp();
 
-  const selectedProjectId = searchParams.get('project') || projects[0]?.id || 'proj-obsidian';
-  const activeProject = projects.find(p => p.id === selectedProjectId) || projects[0];
+  const selectedProjectId = searchParams.get('project') || projects[0]?.id || '';
+  const activeProject = projects.find(p => p.id === selectedProjectId) || projects[0] || null;
 
   const [messageInput, setMessageInput] = useState('');
   const [selectedTaskLink, setSelectedTaskLink] = useState('');
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupClient, setNewGroupClient] = useState('Internal / Studio');
+  const [newGroupDiscipline, setNewGroupDiscipline] = useState('Business Process Automation');
   const messagesEndRef = useRef(null);
 
-  const activeMessages = projectChats[selectedProjectId] || [];
-  const projectTasks = tasks.filter(t => t.project === activeProject.title);
+  const activeMessages = activeProject ? (projectChats[activeProject.id] || []) : [];
+  const projectTasks = activeProject ? tasks.filter(t => t.project === activeProject.title) : [];
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -35,13 +40,32 @@ export const ProjectChatrooms = () => {
     setSelectedTaskLink('');
   };
 
-  const handleSendMessage = (e) => {
+  const handleSendMessage = async (e) => {
     if (e) e.preventDefault();
-    if (!messageInput.trim()) return;
+    if (!messageInput.trim() || !activeProject) return;
 
-    addProjectMessage(selectedProjectId, messageInput.trim(), selectedTaskLink || null);
+    const text = messageInput.trim();
     setMessageInput('');
+    await addProjectMessage(activeProject.id, text, selectedTaskLink || null);
     setSelectedTaskLink('');
+  };
+
+  const handleCreateGroup = async (e) => {
+    e.preventDefault();
+    if (!newGroupName.trim()) return;
+    const created = await addProject({
+      title: newGroupName.trim(),
+      client: newGroupClient.trim() || 'Cyber Aliens Studio',
+      discipline: newGroupDiscipline,
+      status: 'IN_PROGRESS',
+      health: 'OPTIMAL',
+      leads: [currentUser.name]
+    });
+    if (created?.id) {
+      setSearchParams({ project: created.id });
+    }
+    setNewGroupName('');
+    setIsCreateGroupOpen(false);
   };
 
   const insertMention = (mentionTag) => {
@@ -76,12 +100,23 @@ export const ProjectChatrooms = () => {
           </p>
         </div>
 
-        <div className="chatrooms-user-pill">
-          <img src={currentUser.avatar} alt={currentUser.name} className="chatrooms-user-avatar" />
-          <div>
-            <div style={{ fontSize: '12.5px', fontWeight: 700 }}>{currentUser.name}</div>
-            <div style={{ fontSize: '10.5px', color: 'var(--color-secondary)', fontWeight: 600 }}>
-              {currentPreset?.roleBadge || currentRole}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setIsCreateGroupOpen(true)}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>group_add</span>
+            <span>+ Create Group</span>
+          </button>
+
+          <div className="chatrooms-user-pill">
+            <img src={currentUser.avatar} alt={currentUser.name} className="chatrooms-user-avatar" />
+            <div>
+              <div style={{ fontSize: '12.5px', fontWeight: 700 }}>{currentUser.name}</div>
+              <div style={{ fontSize: '10.5px', color: 'var(--color-secondary)', fontWeight: 600 }}>
+                {currentPreset?.roleBadge || currentRole}
+              </div>
             </div>
           </div>
         </div>
@@ -90,7 +125,7 @@ export const ProjectChatrooms = () => {
       {/* Project Selector Tab Strip */}
       <div className="project-tabs-strip">
         {projects.map((proj) => {
-          const isSelected = proj.id === selectedProjectId;
+          const isSelected = activeProject && proj.id === activeProject.id;
           const msgCount = (projectChats[proj.id] || []).length;
           return (
             <button
@@ -107,7 +142,73 @@ export const ProjectChatrooms = () => {
         })}
       </div>
 
-      {/* Main Two-Column Chat Grid */}
+      {/* Create Group Modal */}
+      {isCreateGroupOpen && (
+        <div className="modal-overlay" onClick={() => setIsCreateGroupOpen(false)}>
+          <div className="modal-card" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <div className="modal-header-tag">// TEAM COLLABORATION</div>
+                <h2 className="modal-title">Create Group Chatroom</h2>
+              </div>
+              <button type="button" className="modal-close-btn" onClick={() => setIsCreateGroupOpen(false)}>✕</button>
+            </div>
+            <form onSubmit={handleCreateGroup} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label className="form-label">Group / Channel Name</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. Automation Sprint, Client Onboarding"
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="form-label">Client / Team Scope</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. Cyber Aliens Internal or Client Name"
+                  value={newGroupClient}
+                  onChange={(e) => setNewGroupClient(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="form-label">Channel Topic</label>
+                <select
+                  className="form-input"
+                  value={newGroupDiscipline}
+                  onChange={(e) => setNewGroupDiscipline(e.target.value)}
+                >
+                  <option value="Business Process Automation">Business Process Automation</option>
+                  <option value="Platform Development">Platform Development</option>
+                  <option value="Web & App Design">Web &amp; App Design</option>
+                  <option value="Social Media for Founders">Social Media for Founders</option>
+                  <option value="Digital Marketing">Digital Marketing</option>
+                </select>
+              </div>
+              <button type="submit" className="btn-secondary" style={{ width: '100%', padding: '10px' }}>
+                Create Group &amp; Open Chat
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {!activeProject ? (
+        <div className="empty-thread-placeholder" style={{ padding: '48px', background: 'var(--color-surface-container-low)', borderRadius: '16px', textAlign: 'center' }}>
+          <span className="material-symbols-outlined" style={{ fontSize: '40px', color: 'var(--color-secondary)' }}>forum</span>
+          <h3 style={{ marginTop: 8 }}>No Groups or Project Chatrooms Yet</h3>
+          <p style={{ color: 'var(--color-on-surface-variant)', margin: '6px 0 16px' }}>
+            Create your first group chatroom to start collaborating with your team in real time.
+          </p>
+          <button type="button" className="btn-secondary" onClick={() => setIsCreateGroupOpen(true)}>
+            + Create First Group
+          </button>
+        </div>
+      ) : (
       <div className="chatrooms-grid">
         {/* Left: Chat Stream & Composer */}
         <div className="chatroom-main-panel">
@@ -185,21 +286,16 @@ export const ProjectChatrooms = () => {
             <div className="composer-tool-row">
               <div className="mention-chips-row">
                 <span className="composer-tool-label">Quick Tag:</span>
-                <button type="button" className="composer-mention-chip" onClick={() => insertMention('@Admin')}>
-                  @Admin
-                </button>
-                <button type="button" className="composer-mention-chip" onClick={() => insertMention('@Frontend')}>
-                  @Frontend
-                </button>
-                <button type="button" className="composer-mention-chip" onClick={() => insertMention('@Backend')}>
-                  @Backend
-                </button>
-                <button type="button" className="composer-mention-chip" onClick={() => insertMention('@Designer')}>
-                  @Designer
-                </button>
-                <button type="button" className="composer-mention-chip" onClick={() => insertMention('@Sales')}>
-                  @Sales
-                </button>
+                {employees.slice(0, 5).map(emp => (
+                  <button
+                    key={emp.id}
+                    type="button"
+                    className="composer-mention-chip"
+                    onClick={() => insertMention(`@${emp.name.split(' ')[0]}`)}
+                  >
+                    @{emp.name.split(' ')[0]}
+                  </button>
+                ))}
               </div>
 
               {/* Task Linker Dropdown */}
@@ -313,6 +409,7 @@ export const ProjectChatrooms = () => {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

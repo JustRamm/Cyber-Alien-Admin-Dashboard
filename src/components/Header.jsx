@@ -10,6 +10,9 @@ export const Header = () => {
     currentRole,
     currentPreset,
     studioStats,
+    employees,
+    projects,
+    tasks,
     isClockedIn,
     setClockInModalOpen,
     setIsClockOutModalOpen,
@@ -48,9 +51,26 @@ export const Header = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      showToast(`Query telemetry initiated: "${searchTerm}"`, 'info');
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return;
+
+    const matchedEmp = employees.find(emp => emp.name.toLowerCase().includes(q) || emp.email.toLowerCase().includes(q));
+    if (matchedEmp) {
+      navigate(`/admin/employee/${matchedEmp.id}`);
+      return;
     }
+    const matchedProj = projects.find(p => p.title.toLowerCase().includes(q) || p.client.toLowerCase().includes(q));
+    if (matchedProj) {
+      navigate(`/portal/discussions?project=${matchedProj.id}`);
+      return;
+    }
+    const matchedTask = tasks.find(t => t.title.toLowerCase().includes(q));
+    if (matchedTask) {
+      navigate('/portal/tasks');
+      return;
+    }
+    showToast(`No exact match for "${searchTerm}". Showing Team Directory.`, 'info');
+    navigate('/admin/personnel');
   };
 
   const handleLogout = () => {

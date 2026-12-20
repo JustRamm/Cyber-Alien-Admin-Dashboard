@@ -6,20 +6,23 @@ import '../styles/FirstLoginSetup.css';
 
 export const FirstLoginSetup = () => {
   const navigate = useNavigate();
-  const { showToast, setCurrentRole, PRESET_ROLES, loginWithPreset } = useApp();
+  const { currentUser, currentRole, updateMyProfile, showToast } = useApp();
 
   const [wizardStep, setWizardStep] = useState(1);
-  const [operatorName, setOperatorName] = useState('Alex Mercer');
-  const [selectedRole, setSelectedRole] = useState(PRESET_ROLES[0].id);
+  const [operatorName, setOperatorName] = useState(currentUser.name || '');
+  const [operatorTitle, setOperatorTitle] = useState(currentUser.title || 'Studio Specialist');
   const [geofenceAgreed, setGeofenceAgreed] = useState(true);
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (wizardStep < 3) {
       setWizardStep(wizardStep + 1);
     } else {
-      showToast('Node setup completed! Welcome to Cyber Aliens Studio Platform.', 'success');
-      const role = loginWithPreset(selectedRole);
-      navigate(role.defaultRoute);
+      await updateMyProfile({
+        name: operatorName.trim() || currentUser.name,
+        title: operatorTitle.trim() || currentUser.title
+      });
+      showToast('Profile & node setup completed!', 'success');
+      navigate(currentRole === 'ADMIN' ? '/admin/mission-control' : '/portal/home');
     }
   };
 
@@ -96,7 +99,7 @@ export const FirstLoginSetup = () => {
               <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>security</span>
               <span>NODE US-WEST-01 // ONBOARDING ENCLAVE</span>
             </div>
-            <span className="hero-sys-id">SYS_ID: 808-SETUP</span>
+            <span className="hero-sys-id">IN-KOCHI-CA01</span>
           </div>
         </section>
 
@@ -152,7 +155,7 @@ export const FirstLoginSetup = () => {
                   <div>
                     <strong style={{ fontSize: '14px', color: '#111' }}>Operator Node Handle</strong>
                     <div style={{ fontSize: '11px', color: '#777', marginTop: 2 }}>
-                      Pier 14 Studio HQ • Aruba Mesh 04
+                      Cyber Aliens HQ, Kochi • 42Souls Enterprises
                     </div>
                   </div>
                 </div>
@@ -171,11 +174,12 @@ export const FirstLoginSetup = () => {
                 </div>
 
                 <div className="auth-input-group">
-                  <label className="auth-field-label">Assigned Job Role Track</label>
-                  <select
+                  <label className="auth-field-label">Studio Role Title</label>
+                  <input
+                    type="text"
                     className="auth-text-field"
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value)}
+                    value={operatorTitle}
+                    onChange={(e) => setOperatorTitle(e.target.value)}
                     style={{
                       background: '#ffffff',
                       border: '1px solid #E8E6DF',
@@ -184,13 +188,7 @@ export const FirstLoginSetup = () => {
                       fontSize: '13px',
                       fontWeight: 600
                     }}
-                  >
-                    {PRESET_ROLES.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} — {r.roleBadge} ({r.roleTitle})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
             )}
@@ -199,7 +197,7 @@ export const FirstLoginSetup = () => {
             {wizardStep === 2 && (
               <div className="setup-box-card">
                 <div>
-                  <strong style={{ fontSize: '14px', color: '#111' }}>Pier 14 Geofence Registration</strong>
+                  <strong style={{ fontSize: '14px', color: '#111' }}>Kochi HQ Geofence Registration</strong>
                   <p style={{ fontSize: '12.5px', color: '#666', marginTop: 4, lineHeight: 1.4 }}>
                     To enable automatic biometric punch verification and local workstation mesh sync, verify studio proximity.
                   </p>
@@ -210,7 +208,7 @@ export const FirstLoginSetup = () => {
                   <div>
                     <strong style={{ fontSize: '13.5px', color: '#111' }}>Hub Perimeter: 150.0m Core Radius</strong>
                     <div style={{ fontSize: '11.5px', color: '#777' }}>
-                      Pier 14 Embarcadero, SF (37.7925° N, 122.3920° W)
+                      Kochi, Kerala, India (9.9312° N, 76.2673° E)
                     </div>
                   </div>
                 </div>

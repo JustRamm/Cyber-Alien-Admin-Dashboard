@@ -1,16 +1,32 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import '../styles/AttendanceTimesheets.css';
 
 export const AttendanceTimesheets = () => {
-  const { currentUser, showToast } = useApp();
+  const navigate = useNavigate();
+  const { currentUser, dailyWorkLogs, setClockInModalOpen } = useApp();
 
-  const mockLogs = [
-    { date: 'Today (Mar 29)', in: currentUser.clockInTime, out: currentUser.clockOutTime, hours: '8h 15m', hub: 'Pier 14 Studio (28m)', status: 'VALIDATED' },
-    { date: 'Yesterday (Mar 28)', in: '09:05 AM', out: '18:45 PM', hours: '8h 40m', hub: 'Pier 14 Studio (34m)', status: 'VALIDATED' },
-    { date: 'Wed (Mar 27)', in: '09:12 AM', out: '19:10 PM', hours: '8h 58m', hub: 'Pier 14 Studio (42m)', status: 'VALIDATED' },
-    { date: 'Tue (Mar 26)', in: '09:40 AM', out: '18:30 PM', hours: '7h 50m', hub: 'Remote Mesh WireGuard', status: 'REMOTE_SYNC' },
-    { date: 'Mon (Mar 25)', in: '08:55 AM', out: '18:00 PM', hours: '8h 05m', hub: 'Pier 14 Studio (12m)', status: 'VALIDATED' },
+  const myLogs = dailyWorkLogs.filter(l => l.employeeId === currentUser.id);
+  const totalHours = myLogs.reduce((acc, l) => acc + (Number(l.hoursLogged) || 0), 0);
+
+  const logsToDisplay = [
+    {
+      date: 'Current Shift',
+      in: currentUser.clockInTime || '--',
+      out: currentUser.clockOutTime || '--',
+      hours: `${myLogs[0]?.hoursLogged ?? 0}h`,
+      hub: currentUser.hub || 'Cyber Aliens HQ, Kochi',
+      status: currentUser.geofenceStatus || 'ACTIVE'
+    },
+    ...myLogs.map(l => ({
+      date: l.date,
+      in: currentUser.clockInTime || '--',
+      out: l.time || '--',
+      hours: `${l.hoursLogged}h`,
+      hub: l.accomplishments,
+      status: 'LOGGED'
+    }))
   ];
 
   return (
@@ -32,10 +48,10 @@ export const AttendanceTimesheets = () => {
         <button
           type="button"
           className="btn-primary"
-          onClick={() => showToast('Discrepancy adjustment ticket submitted to Studio Operations', 'success')}
+          onClick={() => setClockInModalOpen(true)}
         >
           <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>edit_calendar</span>
-          <span>Request Punch Adjustment</span>
+          <span>Live Clock-In / Verify GPS</span>
         </button>
       </div>
 
@@ -53,7 +69,7 @@ export const AttendanceTimesheets = () => {
         </div>
         <div className="timesheet-kpi-card">
           <div className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>Approved Hub</div>
-          <div style={{ fontSize: '28px', fontWeight: '800', marginTop: 4 }}>Pier 14 HQ</div>
+          <div style={{ fontSize: '28px', fontWeight: '800', marginTop: 4 }}>{currentUser.node || 'KOCHI HQ'}</div>
           <div style={{ fontSize: '12px', color: 'var(--color-on-surface-variant)', marginTop: 2 }}>150m perimeter radius</div>
         </div>
       </div>
@@ -74,7 +90,7 @@ export const AttendanceTimesheets = () => {
               </tr>
             </thead>
             <tbody>
-              {mockLogs.map((log, i) => (
+              {logsToDisplay.map((log, i) => (
                 <tr key={i}>
                   <td style={{ fontWeight: '700', color: 'var(--color-on-surface)' }}>{log.date}</td>
                   <td>{log.in}</td>
@@ -91,7 +107,8 @@ export const AttendanceTimesheets = () => {
                     <button
                       type="button"
                       className="btn-icon"
-                      onClick={() => showToast(`Opening audit snapshot for ${log.date}`, 'info')}
+                      onClick={() => navigate('/portal/profile')}
+                      title="View profile & KPIs"
                     >
                       <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>receipt_long</span>
                     </button>

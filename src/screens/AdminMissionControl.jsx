@@ -1,11 +1,61 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { GeofenceRadar } from '../components/GeofenceRadar';
 import '../styles/AdminMissionControl.css';
 
+const PARTNER_CONFIG = {
+  SOFTWARE_AUTOMATION: {
+    badge: 'ABIRAM T BIJOY // SOFTWARE & AUTOMATION',
+    title: 'Software & Automation Command',
+    subtitle: 'Business Process Automation, Full-Stack Platforms & Kochi HQ Telemetry',
+    projectsNote: '42Souls Suite, Dhriti, STARLET 5.0',
+    alertTitle: 'Pipeline & Build Alerts',
+    alertSub: 'Webhook & staging checks',
+    actionLabel: 'Manage Accounts',
+    actionRoute: '/admin/personnel'
+  },
+  GROWTH_STRATEGY: {
+    badge: 'SAI KRISHNA // GROWTH & STRATEGY',
+    title: 'Growth & Business Dev Hub',
+    subtitle: 'Founder Outreach, Conversion Strategy & Commercial Retainer Pipeline',
+    projectsNote: 'Founder Brand, Signal Scout, 42Souls',
+    alertTitle: 'Follow-Up & Deal Alerts',
+    alertSub: 'Pending founder proposals',
+    actionLabel: 'Open Proposals',
+    actionRoute: '/admin/operations'
+  },
+  CLIENT_OPERATIONS: {
+    badge: 'FATHIMA ASNA // CLIENT & PARTNERSHIPS',
+    title: 'Client Relations & Onboarding Hub',
+    subtitle: 'Discovery Operations, Account Growth & Mind Empowered NGO Liaison',
+    projectsNote: 'STARLET 5.0, Dhriti, Astra Retail',
+    alertTitle: 'Onboarding & Review Alerts',
+    alertSub: 'Client sign-offs & discovery calls',
+    actionLabel: 'Client Operations',
+    actionRoute: '/admin/operations'
+  }
+};
+
 export const AdminMissionControl = () => {
-  const { studioStats, employees, showToast } = useApp();
+  const navigate = useNavigate();
+  const { studioStats, employees, currentUser, partnerFocus, showToast } = useApp();
   const [pulseFilter, setPulseFilter] = useState('ALL');
+
+  const config = PARTNER_CONFIG[partnerFocus] || {
+    badge: `${currentUser.name.toUpperCase()} // PARTNER ADMIN`,
+    title: 'Cyber Aliens Command',
+    subtitle: 'Kochi HQ + Remote Nodes Synchronization (42Souls Enterprises)',
+    projectsNote: '42Souls Suite, STARLET 5.0, Dhriti',
+    alertTitle: 'Overdue Tasks',
+    alertSub: 'Active sprint blockers',
+    actionLabel: 'Manage Accounts',
+    actionRoute: '/admin/personnel'
+  };
+
+  const studioCount = employees.filter(e => e.geofenceStatus === 'INSIDE_PERIMETER').length;
+  const remoteCount = employees.filter(e => e.geofenceStatus === 'REMOTE_APPROVED').length;
+  const leaveCount = employees.filter(e => e.status === 'ON_LEAVE').length;
 
   const filteredEmployees = employees.filter(emp => {
     if (pulseFilter === 'ALL') return true;
@@ -23,30 +73,38 @@ export const AdminMissionControl = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="telemetry-chip live">
               <span className="status-dot pulse"></span>
-              TELEMETRY NODE 01
+              {config.badge}
             </span>
             <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>
-              // LIVE ORBIT SFO
+              // {studioStats.cluster}
             </span>
           </div>
-          <h1 className="font-headline-lg">Studio Matrix</h1>
+          <h1 className="font-headline-lg">{config.title}</h1>
           <p style={{ color: 'var(--color-on-surface-variant)', fontSize: '13px' }}>
-            Pier 14 HQ + Global Distributed Nodes Synchronization
+            {config.subtitle}
           </p>
         </div>
 
         <div className="mission-header-actions">
           <div className="telemetry-chip" style={{ padding: '8px 16px', background: 'var(--color-surface-container-high)' }}>
             <span className="status-dot"></span>
-            <span>GEOFENCE ACTIVE: 150M RADIUS</span>
+            <span>GEOFENCE ACTIVE: {studioStats.geofenceRadiusMeters}M RADIUS</span>
           </div>
           <button
             type="button"
+            className="btn-secondary"
+            onClick={() => navigate('/admin/personnel')}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person_add</span>
+            <span>+ Add Account</span>
+          </button>
+          <button
+            type="button"
             className="btn-primary"
-            onClick={() => showToast('Triage feed loaded: 0 critical pipeline faults', 'info')}
+            onClick={() => navigate(config.actionRoute)}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>tune</span>
-            <span>Triage Feed</span>
+            <span>{config.actionLabel}</span>
           </button>
         </div>
       </div>
@@ -138,12 +196,12 @@ export const AdminMissionControl = () => {
               <span className="metric-sub-label">Live</span>
             </div>
             <div style={{ fontSize: '12px', color: 'var(--color-on-surface-variant)', marginTop: '4px' }}>
-              Commercial & Lab Mesh
+              42Souls & Mind Empowered
             </div>
           </div>
           <div className="bento-card-footer">
             <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Obsidian, Starlet, Neo
+              {config.projectsNote}
             </span>
             <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>arrow_forward</span>
           </div>
@@ -152,26 +210,26 @@ export const AdminMissionControl = () => {
         {/* Metric 5: Error Alert */}
         <div className="bento-card alert-card">
           <div className="bento-top-row">
-            <span className="bento-card-title">Overdue Tasks</span>
+            <span className="bento-card-title">{config.alertTitle}</span>
             <span className="telemetry-chip" style={{ background: 'var(--color-error)', color: '#ffffff' }}>
-              BLOCKERS
+              ACTION
             </span>
           </div>
           <div className="bento-card-body">
             <div style={{ display: 'flex', alignItems: 'baseline' }}>
               <span className="metric-big-num">{studioStats.overdueTasksCount}</span>
-              <span className="metric-sub-label">Blocked</span>
+              <span className="metric-sub-label">Items</span>
             </div>
             <div style={{ fontSize: '12px', color: 'var(--color-on-error-container)', marginTop: '4px' }}>
-              Shader memory & legal NDA
+              {config.alertSub}
             </div>
           </div>
           <div className="bento-card-footer">
             <span
               style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: '700' }}
-              onClick={() => showToast('Escalated triage alert dispatched to Studio Lead', 'info')}
+              onClick={() => navigate('/portal/tasks')}
             >
-              Escalate Triage
+              Open Sprint Board
             </span>
             <span className="material-symbols-outlined" style={{ fontSize: '16px', color: 'var(--color-error)' }}>error</span>
           </div>
@@ -208,21 +266,21 @@ export const AdminMissionControl = () => {
                   className={`pulse-filter-btn ${pulseFilter === 'STUDIO' ? 'active' : ''}`}
                   onClick={() => setPulseFilter('STUDIO')}
                 >
-                  Studio (4)
+                  Studio ({studioCount})
                 </button>
                 <button
                   type="button"
                   className={`pulse-filter-btn ${pulseFilter === 'REMOTE' ? 'active' : ''}`}
                   onClick={() => setPulseFilter('REMOTE')}
                 >
-                  Remote (2)
+                  Remote ({remoteCount})
                 </button>
                 <button
                   type="button"
                   className={`pulse-filter-btn ${pulseFilter === 'LEAVE' ? 'active' : ''}`}
                   onClick={() => setPulseFilter('LEAVE')}
                 >
-                  Leave (1)
+                  Leave ({leaveCount})
                 </button>
               </div>
             </div>
@@ -275,8 +333,8 @@ export const AdminMissionControl = () => {
                         <button
                           type="button"
                           className="btn-icon"
-                          onClick={() => showToast(`Actions for ${emp.name}`, 'info')}
-                          aria-label="More actions"
+                          onClick={() => navigate(`/admin/employee/${emp.id}`)}
+                          aria-label={`View ${emp.name}`}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>more_horiz</span>
                         </button>

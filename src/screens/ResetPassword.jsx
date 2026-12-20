@@ -6,17 +6,19 @@ import '../styles/FirstLoginSetup.css';
 
 export const ResetPassword = () => {
   const navigate = useNavigate();
-  const { showToast } = useApp();
+  const { resetPassword, showToast } = useApp();
 
   const [step, setStep] = useState(1);
-  const [email, setEmail] = useState('alex@cyberaliens.in');
+  const [email, setEmail] = useState('');
   const [token, setToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
-  const handleSendToken = (e) => {
+  const handleSendToken = async (e) => {
     e.preventDefault();
-    setStep(2);
-    showToast(`Verification challenge code sent to ${email}`, 'success');
+    const { error } = await resetPassword(email);
+    if (!error) {
+      setStep(2);
+    }
   };
 
   const handleVerifyToken = (e) => {
@@ -157,7 +159,7 @@ export const ResetPassword = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      placeholder="alex@cyberaliens.in"
+                      placeholder="name@cyberaliens.in"
                     />
                   </div>
                 </div>

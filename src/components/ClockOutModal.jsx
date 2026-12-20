@@ -100,7 +100,7 @@ export const ClockOutModal = () => {
               id="clockout-work-input"
               rows="3"
               className="clockout-textarea"
-              placeholder="e.g. Implemented WebGL shader pass for volumetric fog, resolved Three.js memory leak, and coordinated API buffers in Project Obsidian chat."
+              placeholder="e.g. Built automation webhook pipeline, updated WordPress REST endpoints, and reviewed client deliverables."
               value={accomplishments}
               onChange={(e) => setAccomplishments(e.target.value)}
               required

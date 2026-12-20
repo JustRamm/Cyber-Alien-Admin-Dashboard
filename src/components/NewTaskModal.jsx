@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import '../styles/NewTaskModal.css';
 
@@ -14,28 +14,37 @@ export const NewTaskModal = () => {
   } = useApp();
 
   const [title, setTitle] = useState('');
-  const [selectedProject, setSelectedProject] = useState(projects[0]?.title || 'Project Obsidian');
-  const [assignedMember, setAssignedMember] = useState(employees[0]?.name || 'Alex Mercer');
+  const [selectedProject, setSelectedProject] = useState('');
+  const [assignedMember, setAssignedMember] = useState('');
   const [priority, setPriority] = useState('NORMAL');
   const [columnStatus, setColumnStatus] = useState('BACKLOG');
   const [estimateHours, setEstimateHours] = useState('6');
   const [description, setDescription] = useState('');
 
+  useEffect(() => {
+    if (!selectedProject && projects.length > 0) {
+      setSelectedProject(projects[0].title);
+    }
+    if (!assignedMember && employees.length > 0) {
+      setAssignedMember(employees[0].name);
+    }
+  }, [projects, employees, selectedProject, assignedMember]);
+
   if (!isNewTaskModalOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     if (!canAssignTasks) {
-      alert('Only Admin (Alex Mercer) has root authority to assign tasks to individual members.');
+      alert('Only Partner Admins have authority to assign tasks to individual members.');
       return;
     }
 
-    addTask({
+    await addTask({
       title: title.trim(),
-      project: selectedProject,
-      assignedTo: assignedMember,
+      project: selectedProject || projects[0]?.title || 'General',
+      assignedTo: assignedMember || employees[0]?.name || '',
       priority,
       status: columnStatus,
       estimateHours: Number(estimateHours) || 6,
@@ -72,7 +81,7 @@ export const NewTaskModal = () => {
           {!canAssignTasks && (
             <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(185, 5, 56, 0.08)', border: '1px solid rgba(185, 5, 56, 0.25)', color: '#b90538', fontSize: '12px', fontWeight: 600, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>shield</span>
-              <span><strong>RBAC Policy:</strong> As a {currentRole}, task creation is read-only. Alex Mercer (Admin) holds task assignment authority.</span>
+              <span><strong>RBAC Policy:</strong> As a {currentRole}, task creation is read-only. Partner Admins hold task assignment authority.</span>
             </div>
           )}
 
@@ -85,7 +94,7 @@ export const NewTaskModal = () => {
             <input
               type="text"
               className="form-input-text"
-              placeholder="e.g. Optimize WebGL fragment shader for procedural terrain"
+              placeholder="e.g. Configure n8n webhook or update WordPress landing page"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required

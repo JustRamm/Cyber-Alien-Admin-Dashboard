@@ -1,60 +1,95 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import '../styles/GeofenceRadar.css';
 
-export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
-  const { employees, studioStats, showToast } = useApp();
-  const [activeHub, setActiveHub] = useState('SFO');
-  const [mapTheme, setMapTheme] = useState('dark'); // 'dark', 'standard', 'satellite'
-  const [interactiveMode, setInteractiveMode] = useState(false); // false = radar lock, true = pan/zoom map
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
 
-  const handlePinClick = (emp) => {
+export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
+  const { employees, currentUser, studioStats, showToast } = useApp();
+  const [activeHub, setActiveHub] = useState('LIVE'); // 'LIVE' = user's real browser GPS, 'KOCHI' = Kochi HQ
+  const [mapTheme, setMapTheme] = useState('dark'); // 'dark', 'standard', 'satellite'
+  const [interactiveMode, setInteractiveMode] = useState(false);
+
+  const [liveCoords, setLiveCoords] = useState(null);
+  const [gpsStatus, setGpsStatus] = useState('LOCATING'); // 'LOCATING' | 'LOCKED' | 'DENIED'
+
+  const fetchRealLocation = useCallback((notify = false) => {
+    if (!navigator.geolocation) {
+      setGpsStatus('DENIED');
+      if (notify) showToast('Geolocation is not supported by your browser.', 'error');
+      return;
+    }
+    setGpsStatus('LOCATING');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = {
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+          accuracy: Math.round(pos.coords.accuracy || 15)
+        };
+        setLiveCoords(coords);
+        setGpsStatus('LOCKED');
+        if (notify) {
+          showToast(`Live GPS locked: ${coords.lat}, ${coords.lng} (±${coords.accuracy}m)`, 'success');
+        }
+      },
+      () => {
+        setGpsStatus('DENIED');
+        if (notify) {
+          showToast('Location permission denied. Showing Cyber Aliens HQ, Kochi.', 'info');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  }, [showToast]);
+
+  useEffect(() => {
+    fetchRealLocation(false);
+  }, [fetchRealLocation]);
+
+  const hqLat = studioStats.hubLat || 9.9312;
+  const hqLng = studioStats.hubLng || 76.2673;
+
+  const displayLat = activeHub === 'LIVE' && liveCoords ? liveCoords.lat : hqLat;
+  const displayLng = activeHub === 'LIVE' && liveCoords ? liveCoords.lng : hqLng;
+
+  const distanceFromHQ = liveCoords
+    ? haversineMeters(liveCoords.lat, liveCoords.lng, hqLat, hqLng)
+    : currentUser.currentDistanceMeters || 0;
+
+  const insideCount = employees.filter(
+    e => e.geofenceStatus === 'INSIDE_PERIMETER' || e.geofenceStatus === 'REMOTE_APPROVED'
+  ).length;
+  const outsideCount = employees.filter(
+    e => e.geofenceStatus === 'OUT_OF_BOUNDS' || e.geofenceStatus === 'BREACH_FLAGGED'
+  ).length;
+
+  const otherMembers = employees.filter(e => e.id !== currentUser.id).slice(0, 2);
+
+  const mapTypeParam = mapTheme === 'satellite' ? 'k' : 'm';
+  const googleMapUrl = `https://maps.google.com/maps?q=${displayLat},${displayLng}&t=${mapTypeParam}&z=16&output=embed`;
+
+  const coordLabel =
+    activeHub === 'LIVE' && liveCoords
+      ? `LIVE_GPS: ${liveCoords.lat}° N, ${liveCoords.lng}° E`
+      : `KOCHI_HQ: ${hqLat}° N, ${hqLng}° E`;
+
+  const handlePinClick = (emp, customDist) => {
+    const dist = customDist ?? emp.currentDistanceMeters ?? 0;
     showToast(
-      `${emp.name}: ${emp.currentDistanceMeters}m from hub (${emp.geofenceStatus}) - Last Punch: ${emp.clockInTime}`,
-      emp.geofenceStatus === 'BREACH_FLAGGED' ? 'error' : 'info'
+      `${emp.name}: ${dist >= 1000 ? `${(dist / 1000).toFixed(1)}km` : `${dist}m`} • ${emp.geofenceStatus || 'ACTIVE'}`,
+      'info'
     );
   };
-
-  const alex = employees.find(e => e.name.includes('Alex')) || employees[0];
-  const sarah = employees.find(e => e.name.includes('Sarah')) || employees[4];
-  const kenji = employees.find(e => e.name.includes('Kenji')) || employees[3];
-
-  // Actual Google Map embed parameters per hub
-  const hubConfigs = {
-    SFO: {
-      name: 'Pier 14 Studio Waterfront, San Francisco',
-      coords: `SFO_NODE: ${studioStats.hubLat || 37.7925}° N, ${Math.abs(studioStats.hubLng || -122.3920)}° W`,
-      query: 'Pier+14+San+Francisco+CA',
-      zoom: 15,
-      mesh: 'ARUBA_PIER14_PRO_04',
-      insideCount: 14,
-      outsideCount: 3
-    },
-    TYO: {
-      name: 'Tokyo Shibuya Hub, Tokyo',
-      coords: 'TYO_NODE: 35.6595° N, 139.7005° E',
-      query: 'Shibuya+Crossing+Tokyo+Japan',
-      zoom: 15,
-      mesh: 'MESH_SHIBUYA_09',
-      insideCount: 4,
-      outsideCount: 0
-    },
-    LDN: {
-      name: 'London Soho Hub, London',
-      coords: 'LDN_NODE: 51.5138° N, 0.1362° W',
-      query: 'Soho+Square+London+UK',
-      zoom: 15,
-      mesh: 'SOHO_ENCLAVE_NET',
-      insideCount: 2,
-      outsideCount: 1
-    }
-  };
-
-  const currentHub = hubConfigs[activeHub] || hubConfigs.SFO;
-
-  // Compute Google Map URL
-  const mapTypeParam = mapTheme === 'satellite' ? 'k' : 'm';
-  const googleMapUrl = `https://maps.google.com/maps?q=${currentHub.query}&t=${mapTypeParam}&z=${currentHub.zoom}&output=embed`;
 
   return (
     <div className={`geofence-radar-monolith ${compact ? 'compact' : ''}`}>
@@ -63,22 +98,25 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
         <div className="monolith-header-left">
           <div className="monolith-geofence-pill">
             <span className="live-dot pulse"></span>
-            <span>PIER 14 STUDIO GEOFENCE // 150M CORE RADIUS</span>
+            <span>
+              {activeHub === 'LIVE' && liveCoords
+                ? `YOUR LIVE LOCATION // ±${liveCoords.accuracy}M GPS`
+                : `CYBER ALIENS KOCHI HQ // ${studioStats.geofenceRadiusMeters}M RADIUS`}
+            </span>
           </div>
           <div className="monolith-coords">
-            {currentHub.coords}
+            {gpsStatus === 'LOCATING' && activeHub === 'LIVE' ? 'Fetching your real GPS coordinates...' : coordLabel}
           </div>
         </div>
 
-        {/* Right HUD Controls: Hub Switcher + Map Style Toggles */}
+        {/* Right HUD Controls */}
         <div className="radar-header-controls">
-          {/* Map Layer Mode Switcher */}
           <div className="radar-map-mode-pill">
             <button
               type="button"
               className={`mode-btn ${mapTheme === 'dark' ? 'active' : ''}`}
               onClick={() => setMapTheme('dark')}
-              title="Tactical Dark Google Map"
+              title="Tactical Dark Map"
             >
               🌘 Dark Map
             </button>
@@ -86,7 +124,7 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
               type="button"
               className={`mode-btn ${mapTheme === 'standard' ? 'active' : ''}`}
               onClick={() => setMapTheme('standard')}
-              title="Standard Google Map"
+              title="Standard Map"
             >
               🗺 Standard
             </button>
@@ -94,18 +132,30 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
               type="button"
               className={`mode-btn ${mapTheme === 'satellite' ? 'active' : ''}`}
               onClick={() => setMapTheme('satellite')}
-              title="Google Satellite View"
+              title="Satellite View"
             >
               🛰 Satellite
             </button>
           </div>
 
-          {/* Interactive Pan/Zoom Toggle */}
+          <button
+            type="button"
+            className="map-interact-toggle"
+            onClick={() => {
+              setActiveHub('LIVE');
+              fetchRealLocation(true);
+            }}
+            title="Refresh my real GPS location"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>my_location</span>
+            <span>Locate Me</span>
+          </button>
+
           <button
             type="button"
             className={`map-interact-toggle ${interactiveMode ? 'interactive' : ''}`}
             onClick={() => setInteractiveMode(!interactiveMode)}
-            title={interactiveMode ? 'Map interactive (pan/zoom enabled)' : 'Radar locked (click operative pins)'}
+            title={interactiveMode ? 'Map interactive (pan/zoom enabled)' : 'Radar locked (click pins)'}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
               {interactiveMode ? 'pan_tool' : 'lock'}
@@ -113,29 +163,21 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
             <span>{interactiveMode ? 'Pan Mode' : 'Radar Lock'}</span>
           </button>
 
-          {/* Hub Switcher Tabs */}
           {showSwitcher && (
             <div className="monolith-hub-tabs">
               <button
                 type="button"
-                className={`hub-tab-btn ${activeHub === 'SFO' ? 'active' : ''}`}
-                onClick={() => setActiveHub('SFO')}
+                className={`hub-tab-btn ${activeHub === 'LIVE' ? 'active' : ''}`}
+                onClick={() => setActiveHub('LIVE')}
               >
-                SFO Pier 14 (Active: 14)
+                My Live GPS ({gpsStatus === 'LOCKED' ? 'Locked' : gpsStatus === 'LOCATING' ? '...' : 'Fallback'})
               </button>
               <button
                 type="button"
-                className={`hub-tab-btn ${activeHub === 'TYO' ? 'active' : ''}`}
-                onClick={() => setActiveHub('TYO')}
+                className={`hub-tab-btn ${activeHub === 'KOCHI' ? 'active' : ''}`}
+                onClick={() => setActiveHub('KOCHI')}
               >
-                Tokyo Shibuya Hub (4)
-              </button>
-              <button
-                type="button"
-                className={`hub-tab-btn ${activeHub === 'LDN' ? 'active' : ''}`}
-                onClick={() => setActiveHub('LDN')}
-              >
-                London Soho (2)
+                Kochi HQ ({insideCount})
               </button>
             </div>
           )}
@@ -144,24 +186,17 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
 
       {/* Main Radar Map Canvas */}
       <div className="radar-hud-canvas">
-        {/* ========================================================= */}
-        {/* ACTUAL GOOGLE MAP LAYER (NO DRAWN SCHEMATIC SVG MAP)     */}
-        {/* ========================================================= */}
         <div className="radar-google-map-layer">
           <iframe
-            key={`${activeHub}-${mapTheme}`}
-            title={`Google Map - ${currentHub.name}`}
+            key={`${displayLat}-${displayLng}-${mapTheme}`}
+            title="Live Geolocation Map"
             className={`radar-google-map-frame ${mapTheme} ${interactiveMode ? 'pointer-active' : ''}`}
             src={googleMapUrl}
             loading="lazy"
           />
-          {/* Ambient tint overlay for seamless HUD blend in dark theme */}
           {mapTheme === 'dark' && <div className="radar-dark-vignette" />}
         </div>
 
-        {/* ========================================================= */}
-        {/* TACTICAL RADAR HUD OVERLAY (CONCENTRIC RINGS & BEAM)       */}
-        {/* ========================================================= */}
         <div className={`radar-hud-overlay-container ${interactiveMode ? 'pass-through' : ''}`}>
           <svg
             className="radar-concentric-svg"
@@ -181,69 +216,21 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
               </linearGradient>
             </defs>
 
-            {/* Radar Coordinates Center: exactly centered at Pier 14 */}
             <g transform="translate(500, 280)">
-              {/* Outer 500m Distance Ring */}
-              <circle
-                r="360"
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.1)"
-                strokeWidth="1"
-                strokeDasharray="6 6"
-              />
+              <circle r="360" fill="none" stroke="rgba(255, 255, 255, 0.1)" strokeWidth="1" strokeDasharray="6 6" />
+              <circle r="260" fill="none" stroke="rgba(255, 255, 255, 0.14)" strokeWidth="1.2" strokeDasharray="4 4" />
+              <circle r="150" fill="rgba(185, 5, 56, 0.14)" stroke="#b90538" strokeWidth="2" />
+              <circle r="75" fill="none" stroke="rgba(255, 255, 255, 0.18)" strokeWidth="1" />
 
-              {/* Outer 300m Distance Ring */}
-              <circle
-                r="260"
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.14)"
-                strokeWidth="1.2"
-                strokeDasharray="4 4"
-              />
-
-              {/* 150M CORE GEOFENCE PERIMETER RING (Red Glow) */}
-              <circle
-                r="150"
-                fill="rgba(185, 5, 56, 0.14)"
-                stroke="#b90538"
-                strokeWidth="2"
-              />
-
-              {/* Inner 75m Distance Ring */}
-              <circle
-                r="75"
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.18)"
-                strokeWidth="1"
-              />
-
-              {/* Rotating Animated Radar Sweeper Beam */}
               <g className="radar-rotating-sweep">
-                <path
-                  d="M 0,0 L 260,0 A 260,260 0 0,1 210,150 Z"
-                  fill="url(#sweepGradient)"
-                />
+                <path d="M 0,0 L 260,0 A 260,260 0 0,1 210,150 Z" fill="url(#sweepGradient)" />
                 <line x1="0" y1="0" x2="260" y2="0" stroke="#b90538" strokeWidth="1.8" />
               </g>
 
-              {/* Dashed Telemetry Vector Line to Kenji's Breach Position */}
-              <line
-                x1="0"
-                y1="0"
-                x2="230"
-                y2="-100"
-                stroke="#b90538"
-                strokeWidth="1.6"
-                strokeDasharray="5 4"
-                strokeOpacity="0.85"
-              />
-
-              {/* Hub Core Center Glow */}
               <circle r="32" fill="url(#hubCoreGlow)" />
               <circle r="6" fill="#b90538" />
               <circle r="2.5" fill="#ffffff" />
 
-              {/* Pinned Pill: 150M HUB GEOFENCE PERIMETER */}
               <g transform="translate(0, -150)">
                 <rect
                   x="-96"
@@ -264,100 +251,90 @@ export const GeofenceRadar = ({ showSwitcher = true, compact = false }) => {
                   letterSpacing="0.08em"
                   textAnchor="middle"
                 >
-                  150M HUB GEOFENCE PERIMETER
+                  {activeHub === 'LIVE' && liveCoords ? 'LIVE DEVICE GPS PERIMETER' : '150M HUB GEOFENCE PERIMETER'}
                 </text>
               </g>
             </g>
           </svg>
 
-          {/* ========================================================= */}
-          {/* INTERACTIVE LIVE SPECIALIST CALLOUT BADGES (ON MAP)      */}
-          {/* ========================================================= */}
-
-          {/* 1. Alex Mercer (42m from hub core) */}
-          {alex && (
+          {/* Current User Live Pin */}
+          {currentUser && (
             <div
               className="specialist-callout-item alex-callout"
               style={{ top: '48%', left: '46%' }}
-              onClick={() => handlePinClick(alex)}
-              title="Alex Mercer: 42m from hub (Inside perimeter)"
+              onClick={() => handlePinClick(currentUser, distanceFromHQ)}
+              title={`${currentUser.name} — Live GPS`}
             >
               <div className="callout-avatar-wrap">
-                <img src={alex.avatar} alt={alex.name} className="callout-avatar-img" />
+                <img src={currentUser.avatar} alt={currentUser.name} className="callout-avatar-img" />
               </div>
               <div className="callout-text-pill">
-                Alex M. 42m from hub
+                {currentUser.name.split(' ')[0]} •{' '}
+                {liveCoords
+                  ? `${distanceFromHQ >= 1000 ? `${(distanceFromHQ / 1000).toFixed(1)}km` : `${distanceFromHQ}m`} from HQ`
+                  : 'Locating...'}
               </div>
               <span className="beacon-anchor-dot alex-anchor"></span>
             </div>
           )}
 
-          {/* 2. Sarah Jenkins (120m from hub, perimeter boundary) */}
-          {sarah && (
+          {/* Live Team Member Pin 1 */}
+          {otherMembers[0] && (
             <div
               className="specialist-callout-item sarah-callout"
-              style={{ top: '39%', left: '58.5%' }}
-              onClick={() => handlePinClick(sarah)}
-              title="Sarah Jenkins: 120m from hub (Within perimeter)"
+              style={{ top: '38%', left: '58.5%' }}
+              onClick={() => handlePinClick(otherMembers[0])}
             >
               <div className="callout-avatar-wrap">
-                <img src={sarah.avatar} alt={sarah.name} className="callout-avatar-img" />
+                <img src={otherMembers[0].avatar} alt={otherMembers[0].name} className="callout-avatar-img" />
               </div>
               <div className="callout-text-pill">
-                Sarah J. 120m from hub
+                {otherMembers[0].name.split(' ')[0]} • {otherMembers[0].node}
               </div>
               <span className="beacon-anchor-dot sarah-anchor"></span>
             </div>
           )}
 
-          {/* 3. Kenji Takahashi (3.4km Outside Hub - Geofence Breach Card) */}
-          {kenji && (
+          {/* Live Team Member Pin 2 */}
+          {otherMembers[1] && (
             <div
-              className="breach-monolith-callout"
-              style={{ top: '16%', left: '69%' }}
-              onClick={() => handlePinClick(kenji)}
-              title="Kenji Takahashi: 3.4km Outside Hub (Geofence Breach Flagged)"
+              className="specialist-callout-item"
+              style={{ top: '24%', left: '66%' }}
+              onClick={() => handlePinClick(otherMembers[1])}
             >
-              <div className="breach-card-top-row">
-                <div className="breach-avatar-frame">
-                  <img src={kenji.avatar} alt={kenji.name} className="breach-avatar-img" />
-                </div>
-                <span className="breach-warning-icon">!</span>
+              <div className="callout-avatar-wrap">
+                <img src={otherMembers[1].avatar} alt={otherMembers[1].name} className="callout-avatar-img" />
               </div>
-              <div className="breach-label-pill">
-                <span className="material-symbols-outlined" style={{ fontSize: '13px' }}>
-                  near_me
-                </span>
-                <span>Kenji T. // 3.4km Outside Hub</span>
+              <div className="callout-text-pill">
+                {otherMembers[1].name.split(' ')[0]} • {otherMembers[1].node}
               </div>
-              <span className="beacon-anchor-dot kenji-anchor"></span>
+              <span className="beacon-anchor-dot sarah-anchor"></span>
             </div>
           )}
         </div>
-
-        {/* ========================================================= */}
-        {/* CORNER TELEMETRY HUD OVERLAYS                             */}
-        {/* ========================================================= */}
 
         {/* Top-Left Box: Real-Time GPS Trace */}
         <div className="hud-trace-box">
           <div className="trace-tag-crimson">// REAL-TIME GPS TRACE</div>
           <div className="trace-variance-line">
-            Accuracy variance: <span className="variance-val">± 4.2m</span>
+            Accuracy:{' '}
+            <span className="variance-val">
+              {liveCoords ? `± ${liveCoords.accuracy}m` : gpsStatus === 'LOCATING' ? 'Acquiring...' : 'Unavailable'}
+            </span>
           </div>
           <div className="trace-mesh-line">
-            Mesh: {currentHub.mesh}
+            Node: {studioStats.cluster}
           </div>
         </div>
 
         {/* Bottom-Left Pill: Inside Bounds vs Outside Geofence */}
         <div className="hud-bounds-summary-pill">
           <span className="bounds-stat">
-            <span className="status-dot-active"></span> {currentHub.insideCount} Inside Bounds
+            <span className="status-dot-active"></span> {insideCount} Active / Remote
           </span>
           <span className="bounds-separator">|</span>
           <span className="bounds-stat alert">
-            <span className="status-dot-alert"></span> {currentHub.outsideCount} Outside Geofence
+            <span className="status-dot-alert"></span> {outsideCount} Outside Geofence
           </span>
         </div>
       </div>

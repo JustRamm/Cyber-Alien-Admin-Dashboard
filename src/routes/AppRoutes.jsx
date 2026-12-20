@@ -25,58 +25,62 @@ import { ProjectChatrooms } from '../screens/ProjectChatrooms';
 import { NotificationsCenter } from '../screens/NotificationsCenter';
 
 export const AppRoutes = () => {
-  const { currentPreset, currentRole } = useApp();
-  const isDefaultAdminRoute = currentPreset?.defaultRoute?.startsWith('/admin');
-  const defaultLanding = currentRole === 'ADMIN'
-    ? (currentPreset?.defaultRoute || '/admin/mission-control')
-    : (isDefaultAdminRoute ? '/portal/home' : (currentPreset?.defaultRoute || '/portal/home'));
+  const { isAuthenticated, authLoading, currentRole } = useApp();
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-sans)', color: 'var(--color-on-surface-variant)' }}>
+        Authenticating Cyber Aliens Session...
+      </div>
+    );
+  }
+
+  const defaultLanding = currentRole === 'ADMIN' ? '/admin/mission-control' : '/portal/home';
+
+  const requireAuth = (element) => (isAuthenticated ? element : <Navigate to="/login" replace />);
+  const requireAdmin = (element) =>
+    !isAuthenticated ? <Navigate to="/login" replace /> :
+    currentRole === 'ADMIN' ? element : <Navigate to="/portal/home" replace />;
 
   return (
     <Routes>
       {/* Root & Defaults */}
-      <Route path="/" element={<Navigate to={defaultLanding} replace />} />
+      <Route path="/" element={<Navigate to={isAuthenticated ? defaultLanding : '/login'} replace />} />
       <Route path="/admin" element={<Navigate to="/admin/mission-control" replace />} />
       <Route path="/portal" element={<Navigate to="/portal/home" replace />} />
 
       {/* Authentication */}
-      <Route path="/login" element={<PlatformLogin />} />
-      <Route path="/signup" element={<SignUp />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to={defaultLanding} replace /> : <PlatformLogin />} />
+      <Route path="/signup" element={isAuthenticated ? <Navigate to={defaultLanding} replace /> : <SignUp />} />
       <Route path="/first-login" element={<Navigate to="/signup" replace />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/setup-wizard" element={<FirstLoginSetup />} />
+      <Route path="/setup-wizard" element={requireAuth(<FirstLoginSetup />)} />
 
-      {/* Command Suite (Admin Core - Only Admin gets Geofence Radar & Mission Control) */}
-      <Route
-        path="/admin/mission-control"
-        element={currentRole === 'ADMIN' ? <AdminMissionControl /> : <Navigate to="/portal/home" replace />}
-      />
-      <Route path="/admin/operations" element={<StudioOperationsDashboard />} />
-      <Route
-        path="/admin/attendance"
-        element={currentRole === 'ADMIN' ? <AttendanceGeolocationCommand /> : <Navigate to="/portal/home" replace />}
-      />
-      <Route path="/admin/personnel" element={<PersonnelDirectory />} />
-      <Route path="/admin/employee/:id" element={<EmployeeDetailControl />} />
+      {/* Command Suite (Partner Admin Core) */}
+      <Route path="/admin/mission-control" element={requireAdmin(<AdminMissionControl />)} />
+      <Route path="/admin/operations" element={requireAuth(<StudioOperationsDashboard />)} />
+      <Route path="/admin/attendance" element={requireAdmin(<AttendanceGeolocationCommand />)} />
+      <Route path="/admin/personnel" element={requireAuth(<PersonnelDirectory />)} />
+      <Route path="/admin/employee/:id" element={requireAuth(<EmployeeDetailControl />)} />
 
       {/* Specialist Workspace (Portal) */}
-      <Route path="/portal/home" element={<EmployeeHomeClockIn />} />
-      <Route path="/portal/attendance" element={<AttendanceTimesheets />} />
-      <Route path="/portal/leaves" element={<LeaveManagement />} />
-      <Route path="/portal/profile" element={<EmployeeProfileKPIs />} />
-      <Route path="/portal/tasks" element={<TasksSprintBoard />} />
-      <Route path="/portal/discussions" element={<ProjectChatrooms />} />
+      <Route path="/portal/home" element={requireAuth(<EmployeeHomeClockIn />)} />
+      <Route path="/portal/attendance" element={requireAuth(<AttendanceTimesheets />)} />
+      <Route path="/portal/leaves" element={requireAuth(<LeaveManagement />)} />
+      <Route path="/portal/profile" element={requireAuth(<EmployeeProfileKPIs />)} />
+      <Route path="/portal/tasks" element={requireAuth(<TasksSprintBoard />)} />
+      <Route path="/portal/discussions" element={requireAuth(<ProjectChatrooms />)} />
       <Route path="/portal/chatrooms" element={<Navigate to="/portal/discussions" replace />} />
-      <Route path="/admin/discussions" element={<ProjectChatrooms />} />
-      <Route path="/discussions" element={<ProjectChatrooms />} />
+      <Route path="/admin/discussions" element={requireAuth(<ProjectChatrooms />)} />
+      <Route path="/discussions" element={requireAuth(<ProjectChatrooms />)} />
 
       {/* Notifications Center */}
-      <Route path="/notifications" element={<NotificationsCenter />} />
-      <Route path="/admin/notifications" element={<NotificationsCenter />} />
-      <Route path="/portal/notifications" element={<NotificationsCenter />} />
+      <Route path="/notifications" element={requireAuth(<NotificationsCenter />)} />
+      <Route path="/admin/notifications" element={requireAuth(<NotificationsCenter />)} />
+      <Route path="/portal/notifications" element={requireAuth(<NotificationsCenter />)} />
 
       {/* Fallback */}
-      <Route path="*" element={<Navigate to={defaultLanding} replace />} />
+      <Route path="*" element={<Navigate to={isAuthenticated ? defaultLanding : '/login'} replace />} />
     </Routes>
   );
 };
-

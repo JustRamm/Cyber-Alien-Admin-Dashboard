@@ -9,10 +9,17 @@ export const Sidebar = () => {
     currentUser,
     currentRole,
     currentPreset,
+    partnerFocus,
     isSidebarMobileOpen,
     setIsSidebarMobileOpen,
     logout
   } = useApp();
+
+  const partnerOpsLabel =
+    partnerFocus === 'SOFTWARE_AUTOMATION' ? 'Automation & Proposals' :
+    partnerFocus === 'GROWTH_STRATEGY' ? 'Growth & Proposals' :
+    partnerFocus === 'CLIENT_OPERATIONS' ? 'Client Ops & Onboarding' :
+    'Proposals & Operations';
 
   const closeSidebarMobile = () => {
     if (setIsSidebarMobileOpen) {
@@ -106,7 +113,7 @@ export const Sidebar = () => {
               >
                 <div className="nav-item-content">
                   <span className="material-symbols-outlined nav-item-icon">mark_email_unread</span>
-                  <span className="nav-item-label">Proposals & Inquiries</span>
+                  <span className="nav-item-label">{partnerOpsLabel}</span>
                 </div>
                 <span className="nav-active-dot"></span>
               </NavLink>
@@ -118,7 +125,19 @@ export const Sidebar = () => {
               >
                 <div className="nav-item-content">
                   <span className="material-symbols-outlined nav-item-icon">supervised_user_circle</span>
-                  <span className="nav-item-label">Team & Velocity</span>
+                  <span className="nav-item-label">Team & Accounts</span>
+                </div>
+                <span className="nav-active-dot"></span>
+              </NavLink>
+
+              <NavLink
+                to="/portal/leaves"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+                onClick={closeSidebarMobile}
+              >
+                <div className="nav-item-content">
+                  <span className="material-symbols-outlined nav-item-icon">date_range</span>
+                  <span className="nav-item-label">Leave & Time-Off</span>
                 </div>
                 <span className="nav-active-dot"></span>
               </NavLink>
@@ -130,13 +149,13 @@ export const Sidebar = () => {
               >
                 <div className="nav-item-content">
                   <span className="material-symbols-outlined nav-item-icon">inventory_2</span>
-                  <span className="nav-item-label">Assets & Deliverables</span>
+                  <span className="nav-item-label">Profile & KPIs</span>
                 </div>
                 <span className="nav-active-dot"></span>
               </NavLink>
 
               <NavLink
-                to="/admin/employee/emp-8821"
+                to={`/admin/employee/${currentUser.id}`}
                 className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
                 onClick={closeSidebarMobile}
               >
@@ -157,6 +176,18 @@ export const Sidebar = () => {
                 <div className="nav-item-content">
                   <span className="material-symbols-outlined nav-item-icon">grid_view</span>
                   <span className="nav-item-label">Dashboard</span>
+                </div>
+                <span className="nav-active-dot"></span>
+              </NavLink>
+
+              <NavLink
+                to="/portal/attendance"
+                className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+                onClick={closeSidebarMobile}
+              >
+                <div className="nav-item-content">
+                  <span className="material-symbols-outlined nav-item-icon">schedule</span>
+                  <span className="nav-item-label">Attendance & Logs</span>
                 </div>
                 <span className="nav-active-dot"></span>
               </NavLink>
@@ -192,7 +223,7 @@ export const Sidebar = () => {
               >
                 <div className="nav-item-content">
                   <span className="material-symbols-outlined nav-item-icon">supervised_user_circle</span>
-                  <span className="nav-item-label">Team & Velocity</span>
+                  <span className="nav-item-label">Team Directory</span>
                 </div>
                 <span className="nav-active-dot"></span>
               </NavLink>
@@ -204,7 +235,7 @@ export const Sidebar = () => {
               >
                 <div className="nav-item-content">
                   <span className="material-symbols-outlined nav-item-icon">inventory_2</span>
-                  <span className="nav-item-label">Assets & Deliverables</span>
+                  <span className="nav-item-label">Profile & KPIs</span>
                 </div>
                 <span className="nav-active-dot"></span>
               </NavLink>

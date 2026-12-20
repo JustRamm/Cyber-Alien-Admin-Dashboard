@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { GeofenceRadar } from '../components/GeofenceRadar';
 import '../styles/AttendanceGeolocationCommand.css';
 
 export const AttendanceGeolocationCommand = () => {
-  const { employees, studioStats, showToast, setClockInModalOpen } = useApp();
+  const navigate = useNavigate();
+  const { employees, studioStats, refreshWorkspace, showToast, setClockInModalOpen } = useApp();
   const [viewMode, setViewMode] = useState('split'); // 'split' | 'table' | 'monthly'
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -17,6 +19,29 @@ export const AttendanceGeolocationCommand = () => {
     if (searchQuery.trim() && !emp.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
+
+  const handleExportCsv = () => {
+    const headers = ['Code', 'Name', 'Title', 'Node', 'Clock In', 'Clock Out', 'Geofence Status', 'Distance (m)'];
+    const rows = employees.map(e => [
+      e.code,
+      e.name,
+      e.title,
+      e.node,
+      e.clockInTime,
+      e.clockOutTime,
+      e.geofenceStatus,
+      e.currentDistanceMeters
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cyber-aliens-attendance-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Attendance CSV exported!', 'success');
+  };
 
   return (
     <div className="page-wrapper">
@@ -40,22 +65,19 @@ export const AttendanceGeolocationCommand = () => {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => showToast('3 pending punch corrections approved across SFO Node', 'success')}
+              onClick={() => setClockInModalOpen(true)}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>verified_user</span>
-              <span>Approve Pending Corrections</span>
-              <span style={{ backgroundColor: 'var(--color-primary)', color: '#ffffff', fontSize: '10px', fontWeight: '800', padding: '2px 6px', borderRadius: '999px', marginLeft: 4 }}>
-                3
-              </span>
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>my_location</span>
+              <span>Verify My GPS Punch</span>
             </button>
 
             <button
               type="button"
               className="btn-ghost"
-              onClick={() => showToast('Exporting attendance ledger to CSV/PDF...', 'info')}
+              onClick={handleExportCsv}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>file_download</span>
-              <span>Export</span>
+              <span>Export CSV</span>
             </button>
 
             {/* View Mode Switcher */}
@@ -254,7 +276,8 @@ export const AttendanceGeolocationCommand = () => {
             <button
               type="button"
               className="btn-icon"
-              onClick={() => showToast('Refreshed telemetry ledger', 'info')}
+              onClick={refreshWorkspace}
+              title="Refresh live attendance from Supabase"
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>refresh</span>
             </button>
@@ -294,7 +317,7 @@ export const AttendanceGeolocationCommand = () => {
                   <td style={{ color: 'var(--color-on-surface-variant)' }}>{emp.clockOutTime}</td>
                   <td style={{ fontWeight: '700' }}>8h 33m</td>
                   <td style={{ color: 'var(--color-on-surface-variant)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {emp.hub} Embarcadero
+                    {emp.hub || 'Cyber Aliens HQ, Kochi'}
                   </td>
                   <td>
                     <strong>{emp.currentDistanceMeters}m</strong>
@@ -319,7 +342,8 @@ export const AttendanceGeolocationCommand = () => {
                     <button
                       type="button"
                       className="btn-icon"
-                      onClick={() => showToast(`Audit details opened for ${emp.name}`, 'info')}
+                      onClick={() => navigate(`/admin/employee/${emp.id}`)}
+                      title={`View ${emp.name} profile`}
                     >
                       <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>more_vert</span>
                     </button>

@@ -15,53 +15,50 @@ export const NewProjectModal = () => {
 
   const [title, setTitle] = useState('');
   const [client, setClient] = useState('');
-  const [discipline, setDiscipline] = useState('WebGL & Shaders');
-  const [budgetUSD, setBudgetUSD] = useState('$120,000');
-  const [etaDate, setEtaDate] = useState('End Q2 2026');
+  const [discipline, setDiscipline] = useState('Business Process Automation');
+  const [budgetUSD, setBudgetUSD] = useState('₹2.5L');
+  const [etaDate, setEtaDate] = useState('End Q1 2026');
   const [status, setStatus] = useState('IN_PROGRESS');
   const [health, setHealth] = useState('OPTIMAL');
-  const [selectedLeads, setSelectedLeads] = useState(['Alex M.', 'Marcus V.']);
+  const [selectedLeads, setSelectedLeads] = useState([]);
   const [description, setDescription] = useState('');
 
   if (!isNewProjectModalOpen) return null;
 
   const disciplines = [
-    'WebGL & Shaders',
-    '3D Motion & Spatial',
-    'VisionOS UI & Tokens',
-    'Unreal Engine 5',
-    'Transmedia EdTech',
-    'Rust / Wasm DSP'
+    'Business Process Automation',
+    'Automated Content Management',
+    'Social Media for Founders',
+    'Web Design',
+    'WordPress Development',
+    'App Design',
+    'Platform Development',
+    'Digital Marketing'
   ];
 
-  const candidateLeads = [
-    { id: 'alex', label: 'Alex M.' },
-    { id: 'sarah', label: 'Sarah J.' },
-    { id: 'marcus', label: 'Marcus V.' },
-    { id: 'kenji', label: 'Kenji T.' },
-    { id: 'elena', label: 'Elena R.' }
-  ];
+  const candidateLeads = employees.map(e => ({
+    id: e.id,
+    label: e.name
+  }));
 
   const toggleLead = (leadLabel) => {
     if (selectedLeads.includes(leadLabel)) {
-      if (selectedLeads.length > 1) {
-        setSelectedLeads(selectedLeads.filter(l => l !== leadLabel));
-      }
+      setSelectedLeads(selectedLeads.filter(l => l !== leadLabel));
     } else {
       setSelectedLeads([...selectedLeads, leadLabel]);
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !client.trim()) return;
 
     if (!canCreateProjects) {
-      alert('Only Admin and Sales have permissions to initialize new client projects.');
+      alert('Only Partner Admins and Business Dev have permissions to create new projects.');
       return;
     }
 
-    addProject({
+    await addProject({
       title: title.trim(),
       client: client.trim(),
       discipline,
@@ -70,11 +67,9 @@ export const NewProjectModal = () => {
       status,
       health,
       leads: selectedLeads,
-      progressPercent: 12,
       description
     });
 
-    // Reset and close
     setTitle('');
     setClient('');
     setDescription('');
@@ -186,11 +181,11 @@ export const NewProjectModal = () => {
           {/* Budget & Target Delivery */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div className="form-group">
-              <label className="form-label">Authorized Contract (USD)</label>
+              <label className="form-label">Project Budget (INR)</label>
               <input
                 type="text"
                 className="form-input-text"
-                placeholder="$95,000"
+                placeholder="₹2.5L"
                 value={budgetUSD}
                 onChange={(e) => setBudgetUSD(e.target.value)}
               />
@@ -242,7 +237,7 @@ export const NewProjectModal = () => {
             <label className="form-label">Deliverable Scope & Brief</label>
             <textarea
               className="form-textarea"
-              placeholder="High-density spatial compute explorer with real-time GLSL noise simulations and procedural voxel mesh..."
+              placeholder="Automated workflow pipeline, WordPress platform, or Mind Empowered deliverable scope..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />

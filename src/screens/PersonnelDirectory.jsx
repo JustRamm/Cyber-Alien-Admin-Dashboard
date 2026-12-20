@@ -4,23 +4,24 @@ import { useApp } from '../context/AppContext';
 import '../styles/PersonnelDirectory.css';
 
 export const PersonnelDirectory = () => {
-  const { employees, addEmployee, showToast } = useApp();
+  const { employees, addEmployee, canManageAccounts, currentUser, showToast } = useApp();
   const navigate = useNavigate();
 
   const [selectedDiscipline, setSelectedDiscipline] = useState('ALL');
   const [searchFilter, setSearchFilter] = useState('');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  // New Employee Form State
+  // New Account / Employee Form State
   const [newEmpForm, setNewEmpForm] = useState({
     name: '',
-    title: '',
-    roleCategory: 'Engineering',
-    node: 'SFO NODE',
-    hub: 'Pier 14 Studio',
-    level: 'LEVEL 3 SPECIALIST',
     email: '',
-    skills: 'WebGL, Three.js, React'
+    password: 'CyberAliens#2026',
+    accountRole: 'DEVELOPER',
+    title: '',
+    roleCategory: 'Software & Automation',
+    node: 'KOCHI HQ',
+    hub: 'Cyber Aliens HQ, Kochi',
+    skills: 'Business Process Automation, React, WordPress'
   });
 
   const filteredEmployees = employees.filter(emp => {
@@ -46,13 +47,14 @@ export const PersonnelDirectory = () => {
     setIsDrawerOpen(false);
     setNewEmpForm({
       name: '',
-      title: '',
-      roleCategory: 'Engineering',
-      node: 'SFO NODE',
-      hub: 'Pier 14 Studio',
-      level: 'LEVEL 3 SPECIALIST',
       email: '',
-      skills: 'WebGL, Three.js, React'
+      password: 'CyberAliens#2026',
+      accountRole: 'DEVELOPER',
+      title: '',
+      roleCategory: 'Software & Automation',
+      node: 'KOCHI HQ',
+      hub: 'Cyber Aliens HQ, Kochi',
+      skills: 'Business Process Automation, React, WordPress'
     });
   };
 
@@ -67,25 +69,27 @@ export const PersonnelDirectory = () => {
               // TALENT ECOSYSTEM & ORCHESTRATION
             </span>
           </div>
-          <h1 className="font-headline-lg">Studio Personnel & Engineering Nodes</h1>
+          <h1 className="font-headline-lg">Team & Account Directory</h1>
           <p style={{ color: 'var(--color-on-surface-variant)', fontSize: '15px' }}>
-            Manage studio craft leads, engineers, and specialists across distributed hubs with verified geofencing telemetry.
+            Cyber Aliens partners, specialists, and provisioned accounts across Kochi HQ and remote nodes.
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div className="telemetry-chip" style={{ padding: '8px 16px', background: 'var(--color-surface-container)' }}>
             <span className="status-dot"></span>
-            <span>28 Syncing • 98.2% Allocation</span>
+            <span>{employees.length} Active Accounts</span>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setIsDrawerOpen(true)}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person_add</span>
-            <span>+ Add New Employee</span>
-          </button>
+          {canManageAccounts && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setIsDrawerOpen(true)}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person_add</span>
+              <span>+ Add Account</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -120,7 +124,7 @@ export const PersonnelDirectory = () => {
           <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)', marginRight: 4 }}>
             Discipline:
           </span>
-          {['ALL', 'Engineering', 'Design & Systems', '3D Motion & Spatial'].map(cat => (
+          {['ALL', 'Software & Automation', 'Business Development', 'Client Relations', 'Design & Content', 'Digital Marketing'].map(cat => (
             <button
               key={cat}
               type="button"
@@ -247,7 +251,7 @@ export const PersonnelDirectory = () => {
                   <div className="font-label-caps" style={{ color: 'var(--color-secondary)' }}>
                     // TALENT PROVISIONING
                   </div>
-                  <h2 className="font-headline-sm" style={{ color: '#ffffff', marginTop: 4 }}>Add New Employee Node</h2>
+                  <h2 className="font-headline-sm" style={{ color: '#ffffff', marginTop: 4 }}>Create New Studio Account</h2>
                 </div>
                 <button
                   type="button"
@@ -265,7 +269,7 @@ export const PersonnelDirectory = () => {
                   <input
                     type="text"
                     className="drawer-input"
-                    placeholder="e.g. Maya Patel"
+                    placeholder="e.g. Devika Menon"
                     value={newEmpForm.name}
                     onChange={(e) => setNewEmpForm({ ...newEmpForm, name: e.target.value })}
                     required
@@ -273,11 +277,48 @@ export const PersonnelDirectory = () => {
                 </div>
 
                 <div className="drawer-form-group">
-                  <label className="drawer-label">Title / Role</label>
+                  <label className="drawer-label">Work Email</label>
+                  <input
+                    type="email"
+                    className="drawer-input"
+                    placeholder="name@cyberaliens.in"
+                    value={newEmpForm.email}
+                    onChange={(e) => setNewEmpForm({ ...newEmpForm, email: e.target.value })}
+                  />
+                </div>
+
+                <div className="drawer-form-group">
+                  <label className="drawer-label">Temporary Password</label>
                   <input
                     type="text"
                     className="drawer-input"
-                    placeholder="e.g. Senior Procedural Artist"
+                    placeholder="CyberAliens#2026"
+                    value={newEmpForm.password}
+                    onChange={(e) => setNewEmpForm({ ...newEmpForm, password: e.target.value })}
+                  />
+                </div>
+
+                <div className="drawer-form-group">
+                  <label className="drawer-label">Account Role & Access Tier</label>
+                  <select
+                    className="drawer-input"
+                    value={newEmpForm.accountRole}
+                    onChange={(e) => setNewEmpForm({ ...newEmpForm, accountRole: e.target.value })}
+                  >
+                    <option value="DEVELOPER">Developer / Automation Specialist</option>
+                    <option value="DESIGNER">UI/UX & Brand Designer</option>
+                    <option value="MARKETING">Digital Marketing & Content</option>
+                    <option value="BD_EXEC">Business Development Executive</option>
+                    <option value="ADMIN">Admin (Partner-Level Access)</option>
+                  </select>
+                </div>
+
+                <div className="drawer-form-group">
+                  <label className="drawer-label">Job Title</label>
+                  <input
+                    type="text"
+                    className="drawer-input"
+                    placeholder="e.g. WordPress & Automation Engineer"
                     value={newEmpForm.title}
                     onChange={(e) => setNewEmpForm({ ...newEmpForm, title: e.target.value })}
                     required
@@ -285,37 +326,44 @@ export const PersonnelDirectory = () => {
                 </div>
 
                 <div className="drawer-form-group">
-                  <label className="drawer-label">Discipline Category</label>
+                  <label className="drawer-label">Department / Focus</label>
                   <select
                     className="drawer-input"
                     value={newEmpForm.roleCategory}
                     onChange={(e) => setNewEmpForm({ ...newEmpForm, roleCategory: e.target.value })}
                   >
-                    <option value="Engineering">Engineering</option>
-                    <option value="Design & Systems">Design & Systems</option>
-                    <option value="3D Motion & Spatial">3D Motion & Spatial</option>
+                    <option value="Software & Automation">Software & Automation</option>
+                    <option value="Business Development">Business Development</option>
+                    <option value="Client Relations">Client Relations</option>
+                    <option value="Design & Content">Design & Content</option>
+                    <option value="Digital Marketing">Digital Marketing</option>
                   </select>
                 </div>
 
                 <div className="drawer-form-group">
-                  <label className="drawer-label">Assigned Hub Node</label>
+                  <label className="drawer-label">Assigned Hub / Work Mode</label>
                   <select
                     className="drawer-input"
-                    value={newEmpForm.hub}
-                    onChange={(e) => setNewEmpForm({ ...newEmpForm, hub: e.target.value })}
+                    value={newEmpForm.node}
+                    onChange={(e) =>
+                      setNewEmpForm({
+                        ...newEmpForm,
+                        node: e.target.value,
+                        hub: e.target.value === 'REMOTE KERALA' ? 'Remote Node' : 'Cyber Aliens HQ, Kochi'
+                      })
+                    }
                   >
-                    <option value="Pier 14 Studio">Pier 14 Studio (San Francisco)</option>
-                    <option value="London Soho Hub">London Soho Hub</option>
-                    <option value="Tokyo Shibuya Hub">Tokyo Shibuya Hub</option>
+                    <option value="KOCHI HQ">Cyber Aliens HQ, Kochi</option>
+                    <option value="REMOTE KERALA">Remote (Kerala / Distributed)</option>
                   </select>
                 </div>
 
                 <div className="drawer-form-group">
-                  <label className="drawer-label">Key Craft Skills (comma-separated)</label>
+                  <label className="drawer-label">Key Skills (comma-separated)</label>
                   <input
                     type="text"
                     className="drawer-input"
-                    placeholder="e.g. GLSL Shaders, WebGPU, Houdini"
+                    placeholder="e.g. n8n, WordPress, React, SEO"
                     value={newEmpForm.skills}
                     onChange={(e) => setNewEmpForm({ ...newEmpForm, skills: e.target.value })}
                   />
@@ -327,7 +375,7 @@ export const PersonnelDirectory = () => {
                   style={{ width: '100%', marginTop: 'var(--space-md)', padding: 12 }}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>check_circle</span>
-                  <span>Provision & Onboard Node</span>
+                  <span>Provision Account ({currentUser.name})</span>
                 </button>
               </form>
             </div>

@@ -1,10 +1,41 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import '../styles/StudioOperationsDashboard.css';
 
 export const StudioOperationsDashboard = () => {
-  const { studioStats, projects, inquiries, setIsNewProjectModalOpen, showToast } = useApp();
+  const navigate = useNavigate();
+  const { studioStats, projects, inquiries, updateInquiryStatus, currentUser, partnerFocus, setIsNewProjectModalOpen, showToast } = useApp();
   const [selectedTimeline, setSelectedTimeline] = useState('Q1');
+
+  const handleExportAuditCsv = () => {
+    const headers = ['Project', 'Client', 'Discipline', 'Progress %', 'Status', 'Budget'];
+    const rows = projects.map(p => [p.title, p.client, p.discipline, p.progressPercent, p.status, p.budgetUSD]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cyber-aliens-operations-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Operations audit CSV exported!', 'success');
+  };
+
+  const opsTitle =
+    partnerFocus === 'SOFTWARE_AUTOMATION' ? 'Automation & Technical Operations' :
+    partnerFocus === 'GROWTH_STRATEGY' ? 'Growth & Proposals Overview' :
+    partnerFocus === 'CLIENT_OPERATIONS' ? 'Client Relations & Onboarding' :
+    'Operations Overview';
+
+  const opsSummary =
+    partnerFocus === 'SOFTWARE_AUTOMATION'
+      ? 'automation pipelines, WordPress & full-stack builds, and technical proposal scoping.'
+      : partnerFocus === 'GROWTH_STRATEGY'
+      ? 'founder outreach, conversion strategy, and active commercial proposals.'
+      : partnerFocus === 'CLIENT_OPERATIONS'
+      ? 'client onboarding, brand partnerships, and Mind Empowered NGO delivery.'
+      : 'active studio sprints and incoming client inquiries.';
 
   return (
     <div className="page-wrapper">
@@ -18,13 +49,14 @@ export const StudioOperationsDashboard = () => {
             </span>
             <span style={{ color: 'var(--color-outline-variant)' }}>•</span>
             <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>
-              NODE US-WEST-01
+              NODE {studioStats.cluster}
             </span>
           </div>
-          <h1 className="font-headline-lg">Operations Overview</h1>
+          <h1 className="font-headline-lg">{opsTitle}</h1>
           <p style={{ color: 'var(--color-on-surface-variant)', fontSize: '15px' }}>
-            Good morning, Alex. <strong style={{ color: 'var(--color-on-surface)' }}>4 active sprints</strong> on track,{' '}
-            <strong style={{ color: 'var(--color-secondary)' }}>2 incoming RFPs</strong> await triage, and pipeline clearance is 94.2%.
+            Welcome, {currentUser.name.split(' ')[0]}. Monitoring{' '}
+            <strong style={{ color: 'var(--color-on-surface)' }}>{projects.length} active projects</strong>,{' '}
+            <strong style={{ color: 'var(--color-secondary)' }}>{inquiries.length} incoming inquiries</strong>, and {opsSummary}
           </p>
         </div>
 
@@ -40,15 +72,15 @@ export const StudioOperationsDashboard = () => {
             type="button"
             className="btn-ghost"
             style={{ padding: '6px 14px', border: 'none' }}
-            onClick={() => showToast('Filtered to Last 30 Days', 'info')}
+            onClick={() => setSelectedTimeline(selectedTimeline === 'Q1' ? '30D' : 'Q1')}
           >
-            Last 30 Days
+            {selectedTimeline === '30D' ? 'Last 30 Days ✓' : 'Last 30 Days'}
           </button>
           <button
             type="button"
             className="btn-primary"
             style={{ padding: '6px 14px' }}
-            onClick={() => showToast('Exporting studio audit ledger (CSV/PDF)...', 'success')}
+            onClick={handleExportAuditCsv}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>file_download</span>
             <span>Export Audit</span>
@@ -69,7 +101,7 @@ export const StudioOperationsDashboard = () => {
           <div style={{ margin: 'var(--space-md) 0' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
               <span className="metric-big-num">{studioStats.revenueUSD}</span>
-              <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>USD</span>
+              <span className="font-label-caps" style={{ color: 'var(--color-on-surface-variant)' }}>INR</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#059669', fontSize: '13px', fontWeight: '700', marginTop: '4px' }}>
               <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>arrow_outward</span>
@@ -119,11 +151,11 @@ export const StudioOperationsDashboard = () => {
           </div>
           <div style={{ margin: 'var(--space-md) 0' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-              <span className="metric-big-num">8 Inquiries</span>
+              <span className="metric-big-num">{inquiries.length} Inquiries</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-secondary)', fontSize: '13px', fontWeight: '700', marginTop: '4px' }}>
-              <span>$185k potential</span>
-              <span style={{ color: 'var(--color-on-surface-variant)', fontWeight: '400', fontSize: '12px' }}>• 2 pending review</span>
+              <span>{studioStats.pipelineValue} potential</span>
+              <span style={{ color: 'var(--color-on-surface-variant)', fontWeight: '400', fontSize: '12px' }}>• cyberaliens.in/proposal</span>
             </div>
           </div>
           <div className="bento-card-footer">
@@ -251,7 +283,8 @@ export const StudioOperationsDashboard = () => {
                         <button
                           type="button"
                           className="btn-icon"
-                          onClick={() => showToast(`Project details: ${proj.title}`, 'info')}
+                          onClick={() => navigate(`/portal/discussions?project=${proj.id}`)}
+                          title={`Open #${proj.title} chatroom`}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>more_vert</span>
                         </button>
@@ -280,21 +313,21 @@ export const StudioOperationsDashboard = () => {
             <div className="craft-bars-grid">
               <div className="craft-bar-box">
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                  <span>Creative Code & WebGL</span>
+                  <span>Business Process Automation &amp; WordPress</span>
                   <span>88% Load</span>
                 </div>
                 <div className="craft-bar-track">
                   <div className="craft-bar-fill" style={{ width: '88%' }}></div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-on-surface-variant)' }}>
-                  <span>3 Staff Allocated</span>
-                  <span style={{ color: 'var(--color-secondary)', fontWeight: '600' }}>Near Peak Velocity</span>
+                  <span>Software &amp; Automation Team</span>
+                  <span style={{ color: 'var(--color-secondary)', fontWeight: '600' }}>Active Delivery</span>
                 </div>
               </div>
 
               <div className="craft-bar-box">
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-                  <span>3D Motion & Unreal Engine 5</span>
+                  <span>UI/UX, App Design &amp; Digital Marketing</span>
                   <span style={{ color: 'var(--color-secondary)' }}>94% Load</span>
                 </div>
                 <div className="craft-bar-track">
@@ -378,17 +411,17 @@ export const StudioOperationsDashboard = () => {
                       type="button"
                       className="btn-primary"
                       style={{ padding: '4px 12px', fontSize: '11px' }}
-                      onClick={() => showToast(`Reviewing inquiry for ${inq.company}`, 'info')}
+                      onClick={() => updateInquiryStatus(inq.id, 'UNDER_REVIEW')}
                     >
-                      Review RFP
+                      Mark Reviewing
                     </button>
                     <button
                       type="button"
                       className="btn-ghost"
                       style={{ padding: '4px 10px', fontSize: '11px' }}
-                      onClick={() => showToast(`Assigned ${inq.company} to Alex Mercer`, 'success')}
+                      onClick={() => updateInquiryStatus(inq.id, 'SCHEDULED_CALL')}
                     >
-                      Assign
+                      Schedule Call
                     </button>
                   </div>
                 </div>

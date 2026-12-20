@@ -1,6 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import '../styles/ClockInModal.css';
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
 
 export const ClockInModal = () => {
   const {
@@ -9,14 +20,36 @@ export const ClockInModal = () => {
     isClockedIn,
     handleClockIn,
     handleClockOut,
-    currentUser
+    studioStats
   } = useApp();
 
-  const [simulatedDistance, setSimulatedDistance] = useState(28);
+  const [distanceMeters, setDistanceMeters] = useState(0);
+  const [accuracyLabel, setAccuracyLabel] = useState('Acquiring...');
+  const [gpsCoords, setGpsCoords] = useState(null);
+
+  useEffect(() => {
+    if (!clockInModalOpen || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const acc = Math.round(pos.coords.accuracy || 15);
+        const dist = haversineMeters(lat, lng, studioStats.hubLat || 9.9312, studioStats.hubLng || 76.2673);
+        setDistanceMeters(dist);
+        setAccuracyLabel(`± ${acc}m`);
+        setGpsCoords({ lat: lat.toFixed(4), lng: lng.toFixed(4) });
+      },
+      () => {
+        setDistanceMeters(0);
+        setAccuracyLabel('Remote / Fallback');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }, [clockInModalOpen, studioStats.hubLat, studioStats.hubLng]);
 
   if (!clockInModalOpen) return null;
 
-  const isWithin = simulatedDistance <= 150;
+  const isWithin = distanceMeters <= (studioStats.geofenceRadiusMeters || 150);
 
   return (
     <div className="modal-backdrop-overlay" onClick={() => setClockInModalOpen(false)}>
@@ -38,7 +71,7 @@ export const ClockInModal = () => {
             {isClockedIn ? 'Active Punch Verification' : 'Punch Clock-In Request'}
           </h2>
           <p className="modal-subtitle">
-            Validating hardware beacon and location coordinates against the Pier 14 Waterfront Hub.
+            Validating your live device coordinates against {studioStats.hubName}.
           </p>
         </div>
 
@@ -47,28 +80,30 @@ export const ClockInModal = () => {
           <div className="verification-status-banner">
             <span className="status-dot pulse"></span>
             <span>
-              {isWithin
-                ? `WITHIN PERIMETER: ${simulatedDistance}M FROM HUB CORE`
-                : `GEOFENCE BREACH: ${simulatedDistance}M EXCEEDS 150M`}
+              {gpsCoords
+                ? isWithin
+                  ? `WITHIN PERIMETER: ${distanceMeters}M FROM KOCHI HQ`
+                  : `REMOTE / OUTSIDE HQ: ${distanceMeters >= 1000 ? `${(distanceMeters / 1000).toFixed(1)}KM` : `${distanceMeters}M`} (${gpsCoords.lat}, ${gpsCoords.lng})`
+                : 'ACQUIRING LIVE GPS COORDINATES...'}
             </span>
           </div>
 
           <div className="telemetry-rows-grid">
             <div className="telemetry-data-card">
               <div className="telemetry-data-title">Target Hub</div>
-              <div className="telemetry-data-val">Pier 14 SFO</div>
+              <div className="telemetry-data-val">Kochi HQ</div>
             </div>
             <div className="telemetry-data-card">
               <div className="telemetry-data-title">Perimeter Limit</div>
-              <div className="telemetry-data-val">150.0 Meters</div>
+              <div className="telemetry-data-val">{studioStats.geofenceRadiusMeters} Meters</div>
             </div>
             <div className="telemetry-data-card">
               <div className="telemetry-data-title">GPS Accuracy</div>
-              <div className="telemetry-data-val">± 2.4 Meters</div>
+              <div className="telemetry-data-val">{accuracyLabel}</div>
             </div>
             <div className="telemetry-data-card">
-              <div className="telemetry-data-title">Hardware Beacon</div>
-              <div className="telemetry-data-val">ARUBA_PRO_04</div>
+              <div className="telemetry-data-title">Node Cluster</div>
+              <div className="telemetry-data-val">{studioStats.cluster}</div>
             </div>
           </div>
         </div>
@@ -79,10 +114,10 @@ export const ClockInModal = () => {
             <button
               type="button"
               className="modal-punch-confirm-btn"
-              onClick={() => handleClockIn({ distance: simulatedDistance, accuracy: '± 2.4m', verified: isWithin })}
+              onClick={() => handleClockIn({ distance: distanceMeters, accuracy: accuracyLabel, verified: true })}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>fingerprint</span>
-              <span>Confirm Biometric Clock-In</span>
+              <span>Confirm Live Clock-In</span>
             </button>
           ) : (
             <button

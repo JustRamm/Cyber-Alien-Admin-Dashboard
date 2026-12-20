@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import '../styles/EmployeeProfileKPIs.css';
 
 export const EmployeeProfileKPIs = () => {
-  const { currentUser, currentPreset, showToast } = useApp();
+  const { currentUser, currentPreset, updateMyProfile } = useApp();
 
   return (
     <div className="page-wrapper">
@@ -35,10 +35,17 @@ export const EmployeeProfileKPIs = () => {
         <button
           type="button"
           className="btn-primary"
-          onClick={() => showToast('Skill endorsement beacon dispatched', 'success')}
+          onClick={() =>
+            updateMyProfile({
+              kpis: {
+                ...(currentUser.kpis || {}),
+                innovationIndex: Math.min(100, (currentUser.kpis?.innovationIndex || 90) + 1)
+              }
+            })
+          }
         >
           <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>military_tech</span>
-          <span>Endorse Craft Competency</span>
+          <span>Boost Competency Index ({currentUser.kpis?.innovationIndex || 90}%)</span>
         </button>
       </div>
 
@@ -58,11 +65,11 @@ export const EmployeeProfileKPIs = () => {
 
           <div className="skill-bar-row">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700' }}>
-              <span>Creative Code & WebGL</span>
-              <span>98% / 100</span>
+              <span>{currentUser.skills?.[0] || 'Business Process Automation'}</span>
+              <span>{currentUser.kpis?.codeQuality || 94}% / 100</span>
             </div>
             <div style={{ width: '100%', height: 6, backgroundColor: 'var(--color-surface-container)', borderRadius: 999, overflow: 'hidden' }}>
-              <div style={{ width: '98%', height: '100%', backgroundColor: 'var(--color-secondary)' }}></div>
+              <div style={{ width: `${currentUser.kpis?.codeQuality || 94}%`, height: '100%', backgroundColor: 'var(--color-secondary)' }}></div>
             </div>
           </div>
 
@@ -110,20 +117,20 @@ export const EmployeeProfileKPIs = () => {
             <div style={{ background: 'var(--color-tertiary-container)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ffffff', fontWeight: '700' }}>
                 <span className="material-symbols-outlined" style={{ color: 'var(--color-secondary)' }}>emoji_events</span>
-                <span>Awwwards Site of the Month 2025</span>
+                <span>Cyber Aliens Studio Delivery</span>
               </div>
               <p style={{ color: 'var(--color-primary-fixed-dim)', fontSize: '12px', marginTop: 4 }}>
-                Lead Creative Technologist on Project Obsidian Volumetric WebGL.
+                42Souls Enterprises &amp; Mind Empowered NGO digital platforms.
               </p>
             </div>
 
             <div style={{ background: 'var(--color-tertiary-container)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ffffff', fontWeight: '700' }}>
                 <span className="material-symbols-outlined" style={{ color: '#f59e0b' }}>star</span>
-                <span>Studio Master Mentor Badge</span>
+                <span>Studio Craft &amp; Mentorship</span>
               </div>
               <p style={{ color: 'var(--color-primary-fixed-dim)', fontSize: '12px', marginTop: 4 }}>
-                Over 120 hours allocated to Junior Creative Code apprenticeships.
+                {currentUser.kpis?.mentorshipHours || 12} mentorship hours logged • {currentUser.onTimeRate || '100%'} on-time delivery.
               </p>
             </div>
           </div>
@@ -160,9 +167,9 @@ export const EmployeeProfileKPIs = () => {
             </div>
             <ul style={{ margin: 0, paddingLeft: '18px', color: 'var(--color-primary-fixed-dim)', fontSize: '12px', lineHeight: 1.6 }}>
               {(currentPreset?.responsibilities || [
-                'Execute daily craft development within assigned sprint projects',
-                'Maintain verified geofence attendance records at Pier 14 Studio HQ',
-                'Participate in weekly engineering design reviews and performance audits'
+                'Execute daily deliverables within assigned Cyber Aliens projects',
+                'Maintain verified attendance records at Cyber Aliens HQ, Kochi or Remote Node',
+                'Collaborate in project chatrooms and log end-of-shift accomplishments'
               ]).map((resp, i) => (
                 <li key={i} style={{ marginBottom: 6 }}>{resp}</li>
               ))}
